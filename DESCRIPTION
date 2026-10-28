@@ -1,0 +1,26 @@
+Package: CID
+Type: Package
+Title: Cell-Type Interaction Decomposition of Bulk Gene-Gene Covariance
+Version: 0.1.5
+Authors@R: person("Won-Min", "Song", email = "wonmin1984@gmail.com", role = c("aut", "cre"))
+Description: Decomposes gene-gene covariance in bulk RNA-seq into cell type-specific
+    (within-cell-type) and cross-cell-type components, using cell-type-resolved
+    expression from deconvolution with a single-cell reference (InstaPrism,
+    BayesPrism) or matched single-cell pseudobulk. Provides the per-pair CID
+    cell type x cell type covariance with permutation testing, a ligand-receptor
+    workflow, an exact algebraic within/cross decomposition, and a linear mixed
+    model decomposition with variancePartition.
+License: GPL-3
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.1
+Depends: R (>= 4.1.0)
+Imports: stats, Matrix, edgeR, ggplot2, scales, utils, grDevices
+Suggests: variancePartition, data.table, BiocParallel, nnls,
+        BayesPrism, InstaPrism, Seurat, SeuratObject, reshape2,
+        ggrepel, testthat (>= 3.0.0)
+Config/testthat/edition: 3
+NeedsCompilation: no
+Packaged: 2026-10-27 21:13:19 UTC; root
+Author: Won-Min Song [aut, cre]
+Maintainer: Won-Min Song <wonmin1984@gmail.com>
