@@ -40,6 +40,17 @@ BiocManager::install(c("variancePartition", "BiocParallel"))
 install.packages("nnls")
 ```
 
+## Tutorial
+
+`vignette("liu2019_tutorial", package = "CID")` walks through CID on the Liu et
+al. (2019) anti-PD-1 melanoma cohort: inputs, one gene pair (CXCL9–CXCR3) split
+by cell type pair and by source, the full ligand-receptor screen with
+empirical-null calibration, pathway networks, and responders vs
+non-responders, including the label permutation test (`cid_group_perm()`). The prepared inputs ship in
+`system.file("extdata", "liu2019_lr.rds", package = "CID")`. Install with
+`devtools::install("CIDpkg", build_vignettes = TRUE)` to build it (about 3
+minutes).
+
 ## What's in it
 
 | Step | Functions |
@@ -193,6 +204,24 @@ plot_cid_quadrants(dp)                       # differences, NR - RE
   on both axes.
 
 A worked example is in `inst/scripts/quadrant_workflow.R`.
+
+## Label permutation test of group differences
+
+`cid_group_perm()` tests whether chosen entries differ in ρ between two groups.
+Within each cohort it permutes whole samples between the groups, recomputes the
+LMDI parts in each permuted group and recomputes the difference.
+
+```r
+ent <- data.frame(set = "XCL1/2 > XCR1", gene.1 = c("XCL1", "XCL2"), gene.2 = "XCR1",
+                  celltype.1 = "Cycling T-cells", celltype.2 = "cDC1")
+cid_group_perm(list(Liu = liu, Riaz = riaz, Gide_PD1 = gide1, Gide_combo = gide2), ent,
+               groups = c("NR", "RE"), blocks = c("expr", "abund"), B = 5000, seed = 7)
+```
+
+- Entries sharing a `set` are averaged; the across-cohort p compares the mean
+  difference with the mean of the per-cohort permutation draws, and
+  `z.stouffer` combines the per-cohort permutation z scores.
+- `q` is BH over all sets and blocks; `attr(, "by_cohort")` has the per-cohort table.
 
 ## Size factor as its own LMDI term
 

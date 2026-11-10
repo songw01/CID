@@ -31,4 +31,7 @@ Stouffer's method, \code{Z = sum(z) / sqrt(k)}, with two-sided p-values and BH
 adjustment across the sender x receiver entries of each gene pair, as in a
 single run; effect sizes (\verb{cor.*}) and percent expressing are averaged. The
 result can be passed to \code{\link[=cid_network]{cid_network()}} and \code{\link[=cid_pathway_summary]{cid_pathway_summary()}}.
+When every cohort carries empirical-null statistics (\verb{z.emp.*}, the default
+of \code{\link[=cid_lr_workflow]{cid_lr_workflow()}} from CID 0.1.5), those are combined for that block
+instead of the theoretical \verb{z.*}; \code{attr(, "null")} records which was used.
 }

@@ -370,6 +370,9 @@ utils::globalVariables(c("from", "to", "net", "n", "xs", "ys", "xe", "ye", "weig
 #' adjustment across the sender x receiver entries of each gene pair, as in a
 #' single run; effect sizes (`cor.*`) and percent expressing are averaged. The
 #' result can be passed to [cid_network()] and [cid_pathway_summary()].
+#' When every cohort carries empirical-null statistics (`z.emp.*`, the default
+#' of [cid_lr_workflow()] from CID 0.1.5), those are combined for that block
+#' instead of the theoretical `z.*`; `attr(, "null")` records which was used.
 #'
 #' @param x named list of [cid_lr_table()] data.frames (one per cohort), or one
 #'   data.frame with a column named by `study`.
@@ -412,8 +415,9 @@ cid_meta <- function(x, study = "cohort", min.studies = NULL, by.study = TRUE) {
     for (s in seq_len(K)) { r <- pos[idx[[s]]]; ok <- !is.na(r); m[r[ok], s] <- f(x[[s]][[col]][ok]) }
     m
   }
+  emp <- vapply(blocks, function(b) all(vapply(x, function(d) paste0("z.emp.", b) %in% names(d), TRUE)), TRUE)
   for (b in blocks) {
-    zm <- acc(paste0("z.", b)); rm_ <- acc(paste0("cor.", b))
+    zm <- acc(paste0(if (emp[[b]]) "z.emp." else "z.", b)); rm_ <- acc(paste0("cor.", b))
     n <- rowSums(!is.na(zm))
     Z <- rowSums(zm, na.rm = TRUE) / sqrt(n)
     out[[paste0("cor.", b)]] <- rowMeans(rm_, na.rm = TRUE)
@@ -427,5 +431,6 @@ cid_meta <- function(x, study = "cohort", min.studies = NULL, by.study = TRUE) {
   for (b in blocks) out[[paste0("adj.p.", b)]] <- stats::ave(out[[paste0("p.", b)]], gk, FUN = function(p) stats::p.adjust(p, "BH"))
   rownames(out) <- NULL
   attr(out, "studies") <- names(x)
+  attr(out, "null") <- ifelse(emp, "empirical", "theoretical")
   out
 }

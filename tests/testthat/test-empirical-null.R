@@ -46,3 +46,13 @@ test_that("cid_lr_workflow applies the empirical null by default and falls back 
                                        method = "lmdi2", W = s$Wm), "theoretical null")
   expect_false("p.nominal.expr" %in% names(cid_lr_table(r2)))
 })
+
+test_that("cid_meta combines empirical-null statistics when every cohort has them", {
+  mk <- function(z, ze) data.frame(group = "NR", gene.1 = "L", gene.2 = "R", celltype.1 = c("A", "B"), celltype.2 = "C",
+                                   interaction.name = "L_R", cor.expr = c(.1, .2), z.expr = z, z.emp.expr = ze,
+                                   cor.abund = c(.1, .2), z.abund = c(1, 2), stringsAsFactors = FALSE)
+  m <- cid_meta(list(a = mk(c(3, 3), c(1, 1)), b = mk(c(3, 3), c(1, 1))))
+  expect_equal(m$z.expr, rep(2 / sqrt(2), 2))
+  expect_equal(attr(m, "null")[["expr"]], "empirical")
+  expect_equal(attr(m, "null")[["abund"]], "theoretical")
+})

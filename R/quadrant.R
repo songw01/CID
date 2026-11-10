@@ -296,6 +296,7 @@ plot_cid_quadrants <- function(q, group = NULL, label.n = 3, highlight = NULL, k
 #' @export
 print.cid_quadrants <- function(x, n = 6, ...) {
   lv <- attr(x, "level"); ty <- attr(x, "type")
+  if (is.null(lv) || is.null(ty)) { print(as.data.frame(unclass(x), stringsAsFactors = FALSE), ...); return(invisible(x)) }  # subset: attributes dropped
   cat(sprintf("<cid_quadrants: %s level, %s, %d units>\n", lv, if (ty == "diff") paste("difference", paste(attr(x, "groups"), collapse = " - ")) else "per group", nrow(x)))
   if (!is.null(x$sig)) { s <- !is.na(x$sig) & x$sig
     tb <- if (ty == "groups") table(x$group[s], x$quadrant[s]) else table(x$quadrant[s])

@@ -1,0 +1,433 @@
+---
+title: "CID tutorial: cell type interactions in the Liu et al. (2019) anti-PD-1 melanoma cohort"
+author: "Won-Min Song"
+date: "`r Sys.Date()`"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 2
+    fig_width: 7
+    fig_height: 5
+vignette: >
+  %\VignetteIndexEntry{CID tutorial: cell type interactions in the Liu et al. (2019) anti-PD-1 melanoma cohort}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>", message = FALSE, warning = FALSE,
+                      fig.align = "center", dpi = 96)
+options(width = 100)
+```
+
+## What CID does
+
+Bulk RNA-seq averages over every cell of a tumor. When two genes co-vary across
+tumors, the bulk correlation cannot tell **which cells** carry the signal, nor
+**why** the genes move together. Cell type Interaction Decomposition (CID)
+answers both questions for every gene pair:
+
+* **By cell type pair.** Each gene's centered log2 bulk value is split exactly into
+  cell type parts. The bulk covariance of genes *g* and *h* then becomes a cell
+  type × cell type matrix (the CID matrix). Diagonal entries are
+  **within-cell type** terms, and off-diagonal entries are **cross-cell type** terms.
+* **By source.** Each cell type part is further split into an *amount of cells*
+  part and an *expression per cell* part. Every entry of the CID matrix then splits
+  into three blocks:
+  - **Abundance-driven (A):** both genes rise because their cells increase.
+  - **Co-regulation (E):** both genes rise within each cell.
+  - **Recruitment (mixed, M):** one gene's per-cell level tracks the amount of
+    another cell type. M has a sender half (`mixed.send`) and a receiver half
+    (`mixed.recv`).
+
+All splits are exact, so the parts add back up to the bulk covariance.
+
+```{r concept, echo = FALSE, out.width = "100%", fig.cap = "CID concept."}
+knitr::include_graphics("figures/CID_concept.png")
+```
+
+This tutorial runs CID on the pre-treatment bulk RNA-seq of Liu et al. (2019),
+an anti-PD-1 melanoma cohort. Patients are split by best overall response
+(RECIST): non-responders (NR; stable or progressive disease, n = 72) and
+responders (RE; complete or partial response, n = 47). We follow the settings
+of the CID manuscript and cover:
+
+1. building the inputs from raw counts and a single-cell reference;
+2. decomposing one gene pair (CXCL9–CXCR3) by cell type pair and by source;
+3. screening all ligand-receptor pairs with empirical-null calibration;
+4. summarizing calls as cell type networks per signaling pathway;
+5. comparing responders and non-responders.
+
+```{r libs}
+library(CID)
+library(ggplot2)
+```
+
+## 1. Inputs
+
+CID needs, for each response group:
+
+| Input | Shape | Source |
+|---|---|---|
+| `bulk.lognorm` | genes × samples | log2 CPM of TMM-normalized counts, `lognormalize_cpm()` |
+| `Zarr` | samples × genes × cell types | cell type-resolved expression, e.g. InstaPrism `get_Z_array()` |
+| `W.cpm` | samples × cell types | amount of each cell type, `mrna_fractions(Zarr, scale = "cpm")` over **all** deconvolved genes |
+| `pct` | genes × cell types | % of reference cells expressing each gene, `pct_expressed_seurat()` |
+| `int.table` | interactions | ligand-receptor pairs, e.g. CellChatDB |
+
+### Building them from scratch (not run)
+
+The deconvolution needs the Biermann et al. (2022) melanoma single-cell
+reference, the Liu et al. (2019) raw counts and clinical table, and the
+InstaPrism, Seurat and CellChat packages. It takes about 20 minutes per
+response group on 8 cores. The code below is the script used for the manuscript;
+edit the paths.
+
+```{r build, eval = FALSE}
+library(InstaPrism); library(Seurat); library(CellChat); library(readxl)
+
+## single-cell reference: 24 cell states
+seu <- readRDS("seu.rpca_integrated.RDS")          # Biermann et al. 2022
+seu <- subset(seu, !(cell_type_main %in% c("CNS cells", "Low-quality cells")) &
+                cell_type_fine != "Contamination" &
+                !grepl("doublet|Doublet|Undetermined", cell_type_fine))
+cyc <- seu$cell_type_fine == "Cycling cells"
+seu$cell_type_fine[cyc & seu$cell_type_main == "T/NK cells"] <- "Cycling T-cells"
+seu$cell_type_fine[cyc & seu$cell_type_main == "Myeloid cells"] <- "Cycling myeloid cells"
+sc.exp <- GetAssayData(seu, layer = "counts")
+sc.exp <- sc.exp[rowSums(sc.exp > 0) > 20, ]
+ref <- refPrepare(sc_Expr = sc.exp, cell.type.labels = seu$cell_type_main,
+                  cell.state.labels = seu$cell_type_fine)
+
+## ligand-receptor pairs: secreted signaling, cytokines and immune checkpoints
+pttrn <- "PD-L1|TIGIT|CD226|CTLA4|SIRP|BTLA|CD96|PDCD|LAG|CD27|CD70|OX40|TIM|LGAL|CD134|TNF|HLA"
+DB <- CellChatDB.human$interaction
+int.table <- subset(DB, annotation == "Secreted Signaling" | grepl("cytokine", ligand.secreted_type) |
+                      grepl(pttrn, receptor) | grepl(pttrn, ligand))
+lr.genes <- unique(trimws(unlist(strsplit(c(int.table$ligand.symbol, int.table$receptor.symbol), ","))))
+
+## bulk counts and response groups (best overall response, BR)
+cnt <- read.delim("rnaseq_rawcounts.txt")
+cnt <- as.matrix(cnt[, -1]); rownames(cnt) <- read.delim("rnaseq_rawcounts.txt")[[1]]
+cif <- read_excel("41591_2019_654_MOESM4_ESM.xlsx", sheet = 1, skip = 2)
+colnames(cif)[1] <- "sample.id"
+counts <- list(NR = cnt[, colnames(cnt) %in% cif$sample.id[cif$BR %in% c("PD", "SD")]],
+               RE = cnt[, colnames(cnt) %in% cif$sample.id[cif$BR %in% c("PR", "CR")]])
+
+## per group: normalize, deconvolve, amounts of cells
+groups <- lapply(counts, function(x) {
+  nl <- lognormalize_cpm(x, prior.count = 2)
+  ip <- InstaPrism(bulk_Expr = nl$cpm.norm, refPhi_cs = ref)
+  Zarr <- get_Z_array(ip, n.core = 8, resolution = "cs")      # samples x genes x cell states
+  W.cpm <- mrna_fractions(Zarr, scale = "cpm")                # use ALL genes, before subsetting
+  g <- intersect(intersect(lr.genes, rownames(nl$cpm.lognorm)), dimnames(Zarr)[[2]])
+  list(bulk.lognorm = nl$cpm.lognorm[g, ], Zarr = Zarr[, g, ], W.cpm = W.cpm)
+})
+pct <- pct_expressed_seurat(seu, "cell_type_fine", lr.genes)
+liu <- list(groups = groups, pct = pct,
+            int.table = int.table[, c("interaction_name", "pathway_name", "annotation",
+                                      "ligand.symbol", "receptor.symbol")])
+```
+
+### The prepared inputs (shipped with CID)
+
+The package ships these inputs, restricted to the 579 ligand-receptor genes
+(values rounded to 4 significant digits; this changes fewer than 0.2% of calls).
+
+```{r load}
+liu <- readRDS(system.file("extdata", "liu2019_lr.rds", package = "CID"))
+str(liu$groups$NR, max.level = 1)
+dim(liu$groups$NR$Zarr)      # samples x genes x cell states
+dimnames(liu$groups$NR$Zarr)[[3]]
+nrow(liu$int.table)          # ligand-receptor interactions
+```
+
+## 2. One gene pair: CXCL9 → CXCR3
+
+CXCL9 is a chemokine made mainly by myeloid cells under interferon-γ. Its
+receptor CXCR3 is carried by T and NK cells. `cid_pair_components()` decomposes
+the bulk covariance of the pair, here in non-responders.
+
+```{r pair}
+G <- liu$groups$NR
+p <- cid_pair_components("CXCL9", "CXCR3",
+                         G$bulk.lognorm["CXCL9", ], G$bulk.lognorm["CXCR3", ],
+                         G$Zarr[, "CXCL9", ], G$Zarr[, "CXCR3", ], W = G$W.cpm)
+nrow(p)    # 24 x 24 sender x receiver entries
+```
+
+Each row is one entry of the CID matrix: gene 1 (CXCL9) in `celltype.1` and
+gene 2 (CXCR3) in `celltype.2`. `ct.cov` is the entry's share of the bulk
+covariance. `cov.abund`, `cov.expr` and `cov.mixed` are its A, E and M parts.
+With the default `size = "separate"`, a `cov.size` part holds the library size
+factor.
+
+**The parts add back up to the bulk covariance.** The entries of the CID matrix
+plus the small remainder `eta.cov` (prior count and deconvolution mismatch) give
+the bulk covariance exactly:
+
+```{r closure}
+c(bulk = cov(G$bulk.lognorm["CXCL9", ], G$bulk.lognorm["CXCR3", ]),
+  CID_matrix = sum(p$ct.cov), eta = p$eta.cov[1],
+  CID_plus_eta = sum(p$ct.cov) + p$eta.cov[1])
+```
+
+**Split by cell type pair.** Within-cell type entries are the diagonal, and
+cross-cell type entries are the rest:
+
+```{r within-cross}
+within <- p$celltype.1 == p$celltype.2
+c(within = sum(p$ct.cov[within]), cross = sum(p$ct.cov[!within]), eta = p$eta.cov[1])
+```
+
+Almost all of the CXCL9–CXCR3 covariance is cross-cell type, as expected for
+a ligand and a receptor made by different cells.
+
+**Split by source.** Summed over all entries:
+
+```{r blocks}
+c(abundance = sum(p$cov.abund), coregulation = sum(p$cov.expr),
+  recruitment = sum(p$cov.mixed), size = sum(p$cov.size))
+```
+
+The mixed block holds most of the covariance: per-cell CXCL9 in one cell type
+tracks the amount of another cell type, the pattern expected if CXCL9 recruits
+CXCR3+ cells. The heat map shows where each block sits, for the senders and
+receivers with the largest entries.
+
+```{r pair-heatmap, fig.width = 9, fig.height = 4.2}
+top <- function(v, by, n = 8) names(sort(tapply(abs(v), by, sum), decreasing = TRUE))[1:n]
+snd <- top(p$ct.cov, p$celltype.1); rcv <- top(p$ct.cov, p$celltype.2)
+long <- do.call(rbind, lapply(c(Abundance = "cor.abund", `Co-regulation` = "cor.expr",
+                                `Recruitment (mixed)` = "cor.mixed"), function(v)
+  data.frame(sender = p$celltype.1, receiver = p$celltype.2, rho = p[[v]])))
+long$block <- rep(c("Abundance", "Co-regulation", "Recruitment (mixed)"), each = nrow(p))
+long <- long[long$sender %in% snd & long$receiver %in% rcv, ]
+ggplot(long, aes(receiver, sender, fill = rho)) + geom_tile(colour = "white") +
+  facet_wrap(~block) +
+  scale_fill_gradient2(low = "#2166ac", high = "#b2182b", name = "share of\nbulk cor.") +
+  scale_y_discrete(limits = rev(snd)) + scale_x_discrete(limits = rcv) +
+  labs(x = "CXCR3 in receiver", y = "CXCL9 in sender") + theme_bw(10) +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1), panel.grid = element_blank())
+```
+
+`cor.*` columns are the parts divided by the product of the two bulk standard
+deviations, so they add up to the bulk Pearson correlation.
+
+The p-values of a single pair use the theoretical null. With deconvolved
+inputs, these are anti-conservative: every gene pair of an entry shares the same
+deconvolution error. Use single-pair runs to describe a pair, and call entries
+from the screen below, which recalibrates each entry against its empirical null.
+
+## 3. Screen all ligand-receptor pairs
+
+`cid_lr_workflow()` runs `cid_pair_components()` for every interaction, with
+multi-subunit ligands and receptors expanded into every subunit gene pair.
+With `method = "lmdi2"`, the co-regulation and mixed blocks (and both mixed
+halves) are recalibrated against an empirical null. The null is estimated per
+sender → receiver entry from all tested gene pairs whose genes are detected in
+≥ `pct.cutoff`% of reference cells. The abundance block keeps the theoretical
+null, because shared composition makes abundance covariance common by design.
+
+Because the null is estimated from the screen itself, run the **whole**
+interaction set: a small hand-picked set gives a poor null. The run below takes
+about 2 minutes on one core. Pass `BPPARAM = BiocParallel::MulticoreParam(8)`
+to use more cores.
+
+```{r screen}
+tab <- do.call(rbind, lapply(names(liu$groups), function(g) {
+  G <- liu$groups[[g]]
+  r <- cid_lr_workflow(liu$int.table, G$bulk.lognorm, G$Zarr, pct = liu$pct,
+                       method = "lmdi2", W = G$W.cpm, pct.cutoff = 5)
+  t <- cid_lr_table(r, liu$int.table)   # adds pathway and annotation
+  t$group <- g
+  t
+}))
+dim(tab)
+```
+
+The table has one row per gene pair × sender × receiver × group. For each block
+*b* (`abund`, `expr`, `mixed`, `mixed.send`, `mixed.recv`), it has the part
+(`cov.b`, `cor.b`), the studentized statistic (`z.b`; recalibrated: `z.emp.b`)
+and BH-adjusted p-values within the gene pair (`adj.p.b`). The theoretical
+p-values are kept as `p.nominal.b`.
+
+### Calls
+
+The manuscript calls an entry when its BH-adjusted p < 0.05, both genes are
+detected in ≥ 5% of reference cells of their cell states, and |ρ| ≥ 0.01:
+
+```{r calls}
+ok <- tab$pct.expressed.1 >= 5 & tab$pct.expressed.2 >= 5
+call <- function(b) ok & tab[[paste0("adj.p.", b)]] < 0.05 & abs(tab[[paste0("cor.", b)]]) >= 0.01
+blocks <- c(Abundance = "abund", `Co-regulation` = "expr", Recruitment = "mixed",
+            `Recruitment, receiver half` = "mixed.recv")
+calls <- sapply(blocks, function(b) tapply(call(b), tab$group, sum, na.rm = TRUE))
+calls
+```
+
+Split by cell type pair, abundance calls are mostly within cell type: a gene pair
+expressed in the same cells co-varies with that cell type's amount. Co-regulation
+and recruitment calls are mostly cross-cell type:
+
+```{r calls-wc}
+self <- tab$celltype.1 == tab$celltype.2
+sapply(blocks, function(b) { x <- call(b); x[is.na(x)] <- FALSE
+  c(within = sum(x & self), cross = sum(x & !self)) })
+```
+
+Strongest co-regulation calls (several interactions can share a gene pair, so
+rows can repeat):
+
+```{r top-E}
+cols <- c("group", "interaction.name", "celltype.1", "celltype.2", "cor.expr", "z.emp.expr", "adj.p.expr")
+e <- tab[call("expr") %in% TRUE, cols]
+head(e[order(-abs(e$cor.expr)), ], 10)
+```
+
+Strongest recruitment calls, receiver half (per-cell ligand in the sender tracks
+the amount of the receiver):
+
+```{r top-M}
+cols <- c("group", "interaction.name", "celltype.1", "celltype.2", "cor.mixed.recv", "z.emp.mixed.recv", "adj.p.mixed.recv")
+m <- tab[call("mixed.recv") %in% TRUE, cols]
+head(m[order(-abs(m$cor.mixed.recv)), ], 10)
+```
+
+Back to CXCL9–CXCR3. The largest receiver-half entries go from myeloid cells and
+CAFs into cycling T cells, but none passes the recalibrated test in this cohort
+alone:
+
+```{r pair-screen}
+x <- tab[tab$gene.1 == "CXCL9" & tab$gene.2 == "CXCR3",
+         c("group", "celltype.1", "celltype.2", "cor.mixed.recv", "z.emp.mixed.recv", "adj.p.mixed.recv")]
+do.call(rbind, lapply(split(x, x$group), function(d) head(d[order(-abs(d$cor.mixed.recv)), ], 3)))
+```
+
+A large share of the bulk covariance is not the same as a significant entry: the
+recalibrated test asks whether an entry stands out from all other gene pairs of
+the same sender → receiver entry. Weak but consistent signals like this one gain
+power when cohorts are combined with `cid_meta()` (Section 6).
+
+## 4. Cell type networks per pathway
+
+`cid_pathway_summary()` counts sender → receiver edges per pathway for the
+abundance, co-regulation and recruitment networks. An interaction is called for
+an edge when **every** subunit gene pair is called, with the thresholds above.
+
+```{r pathways}
+ps <- cid_pathway_summary(tab)
+head(ps[ps$block == "recruitment", ], 10)
+```
+
+MHC class I has edges in all three networks. `cid_networks()` builds them for
+one pathway, and `plot_cid_network()` draws them, one panel per block and group.
+Arrows go from the sender (ligand) to the receiver (receptor). Width is the
+total |ρ| over the pathway's called interactions, and colour is the sign.
+
+```{r mhc-net, fig.width = 10, fig.height = 6}
+mhc <- cid_networks(tab, pathway = "MHC-I")
+e <- mhc$coregulation$edges
+e[order(e$group, -e$weight), c("group", "from", "to", "n", "weight", "top")]
+plot_cid_network(mhc)
+```
+
+In non-responders, per-cell HLA-B in tumor cells, myeloid cells and CAFs
+co-varies with per-cell CD8B in cycling T cells (co-regulation network). In both
+groups, abundance edges are mostly within cycling T cells: HLA class I and CD8
+rise together where these cells are abundant.
+
+The heat map form is easier to read when many cell types are involved:
+
+```{r mhc-heat, fig.width = 10, fig.height = 8}
+plot_cid_network(mhc, type = "heatmap")
+```
+
+To focus, keep cross-cell type edges among selected cell types:
+
+```{r mhc-focus, fig.width = 7, fig.height = 4.5}
+r <- cid_network(tab, "coregulation", pathway = "MHC-I", self = FALSE)
+plot_cid_network(r, celltypes = c("Tumor cells", "Cycling myeloid cells", "Monocytes",
+                                  "CAFs", "Cycling T-cells"))
+```
+
+## 5. Responders vs non-responders
+
+`cid_quadrants()` places each pathway on two axes: its mean co-regulation and its
+mean abundance effect over cross-cell type entries. It tests the pathway against
+random gene-pair sets of the same size (a competitive null).
+`cid_quadrant_diff()` compares the two groups, here NR − RE.
+
+```{r quadrants, fig.width = 7, fig.height = 5.5}
+q <- cid_quadrant_diff(tab, groups = c("NR", "RE"), B = 500)
+q
+plot_cid_quadrants(q)
+```
+
+A pathway to the right has more co-regulation in non-responders, and a pathway
+above has more abundance coupling in non-responders. `B = 500` keeps this
+tutorial fast; use `B = 2000` (the default) for reported results.
+
+### Testing a difference directly
+
+The quadrant comparison works on the per-group statistics. To test whether one
+interaction differs between responders and non-responders, `cid_group_perm()`
+permutes whole samples between the two groups, recomputes the LMDI parts in each
+permuted group and recomputes the difference in ρ. Entries that share a `set`
+(here, all gene pairs of one ligand × sender → receiver axis) are averaged.
+
+```{r group-perm}
+ent <- data.frame(
+  set        = c("XCL1/2 > XCR1: Cycling T > cDC1", "XCL1/2 > XCR1: Cycling T > cDC1",
+                 "HLA-B/F > CD8B: Tumor > Cycling T", "HLA-B/F > CD8B: Tumor > Cycling T"),
+  gene.1     = c("XCL1", "XCL2", "HLA-B", "HLA-F"),
+  gene.2     = c("XCR1", "XCR1", "CD8B", "CD8B"),
+  celltype.1 = c("Cycling T-cells", "Cycling T-cells", "Tumor cells", "Tumor cells"),
+  celltype.2 = c("cDC1", "cDC1", "Cycling T-cells", "Cycling T-cells"))
+dp <- cid_group_perm(liu, ent, groups = c("NR", "RE"), blocks = c("expr", "abund"), B = 500, seed = 1)
+dp
+```
+
+`diff` is ρ(NR) − ρ(RE), `p` is its two-sided permutation p-value and `q` the
+Benjamini-Hochberg adjustment over the rows. With several cohorts, pass a named
+list of inputs: labels are permuted within each cohort, the mean difference is
+tested against the mean of the per-cohort permutation draws, and per-cohort
+z scores are combined by Stouffer's method (`z.stouffer`). The test asks whether
+the groups differ in distribution through ρ; at the sizes of single ICB cohorts
+it has limited power, so it is best used on a few prespecified interactions.
+
+## 6. Going further
+
+* **Several cohorts.** Run the screen per cohort, then combine with
+  `cid_meta(list(Liu = tabLiu, Riaz = tabRiaz, ...))`, which applies Stouffer's
+  method to the recalibrated statistics. Signals that are weak in one cohort,
+  such as CXCL9 → CXCR3 here, can be assessed across cohorts this way.
+  `cid_group_perm(list(Liu = liu, Riaz = riaz, ...), entries)` tests group
+  differences across the same cohorts.
+* **Other gene pairs.** Nothing here is specific to ligands and receptors.
+  `cid_pair_components()` takes any two genes, and `cid_lr_workflow()` takes any
+  table with `interaction_name`, `ligand.symbol` and `receptor.symbol` columns,
+  e.g. pairs from a gene co-expression network for cell type-resolved networks.
+* **Zero handling.** Deconvolution can return zeros. CID floors them inside the
+  logarithms only, so the A/E/M split stays exact. `options(CID.zero = "nonzero")`
+  computes the per-cell reference over nonzero samples instead, a sensitivity
+  setting.
+
+## Session info
+
+```{r session}
+sessionInfo()
+```
+
+## References
+
+* Liu D, et al. (2019) Integrative molecular and clinical modeling of clinical
+  outcomes to PD1 blockade in patients with metastatic melanoma. *Nat Med* 25:1916–1927.
+* Biermann J, et al. (2022) Dissecting the treatment-naive ecosystem of human
+  melanoma brain metastasis. *Cell* 185:2591–2608.
+* Hu M, Chikina M (2024) InstaPrism: an R package for fast implementation of
+  BayesPrism. *Bioinformatics* 40:btae440.
+* Jin S, et al. (2021) Inference and analysis of cell-cell communication using
+  CellChat. *Nat Commun* 12:1088.
+* Efron B (2004) Large-scale simultaneous hypothesis testing: the choice of a
+  null hypothesis. *J Am Stat Assoc* 99:96–104.

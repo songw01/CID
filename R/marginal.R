@@ -64,11 +64,18 @@ lmdi2_contrib <- function(bulk_log, deconv, w, floor = 1e-8, size = NULL) {
   pi_k <- colMeans(comp / tot)[colnames(deconv)]
   Zs <- G * pi_k
   wf <- pmax(w, floor)
+  zero <- getOption("CID.zero", "floor")
   ## References: x*_k = geometric mean of per-cell expression, so the expression
   ## part ln(x / x*) is centred for every gene; w*_k = Z*_k / x*_k then carries
   ## any offset into the abundance part (where composition effects belong).
   Zf <- pmax(deconv, floor * pmax(matrix(Zs, nrow(deconv), length(Zs), byrow = TRUE), 1))
-  xstar <- exp(colMeans(log(Zf / wf)))
+  if (zero == "pseudo") Zf <- deconv + getOption("CID.pseudo", 1) * wf          # per-cell pseudo-count (CPM within cell type)
+  lx <- log(Zf / wf)
+  if (zero == "nonzero") {                                                   # reference from expressing samples only
+    nz <- deconv > 0
+    xstar <- vapply(seq_len(ncol(lx)), function(k) if (any(nz[, k])) exp(mean(lx[nz[, k], k])) else exp(mean(lx[, k])), 0)
+    names(xstar) <- colnames(deconv)
+  } else xstar <- exp(colMeans(lx))
   wstar <- Zs / xstar
   abund <- vapply(colnames(deconv), function(k) {
     Lk <- log_mean(Zf[, k], rep(Zs[k], nrow(deconv)))
