@@ -153,8 +153,8 @@ pearson_residuals <- function(Z, W, lib.size = NULL) {
 #' This returns the second term, `M Cov(W) M'`, on the linear (CPM) scale.
 #'
 #' @param W samples x cell types proportions.
-#' @param M genes x cell types mean per-cell expression (e.g. from
-#'   [build_signature()], or `beta` from [pearson_contrib()]).
+#' @param M genes x cell types mean per-cell expression (e.g. `beta` from
+#'   [pearson_contrib()]).
 #' @return genes x genes matrix.
 #' @export
 abundance_cov <- function(W, M) {
@@ -164,7 +164,12 @@ abundance_cov <- function(W, M) {
 
 #' CID for one gene pair, split by abundance and per-cell expression
 #'
-#' @inheritParams cid_pair
+#' @param g1.id,g2.id gene identifiers (used for labelling).
+#' @param g1.bulk,g2.bulk bulk log2 expression, named by sample.
+#' @param g1.deconv,g2.deconv samples x cell types deconvolved expression on
+#'   the linear scale matching `2^bulk` (e.g. InstaPrism Z from `cpm.norm`).
+#' @param ns.min minimum number of usable samples.
+#' @param seed random seed for permutations.
 #' @param W samples x cell types proportions (mRNA fractions, [mrna_fractions()]).
 #' @param method `"lmdi2"` (log2 scale; abundance, expression and mixed blocks)
 #'   or `"pearson"` (composition-marginalized Pearson residuals; one block).
@@ -179,7 +184,12 @@ abundance_cov <- function(W, M) {
 #'   size factor is part of every cell type's abundance part.
 #' @param target block whose p-values fill `p.value` / `adj.p.value` (for
 #'   compatibility with [cid_lr_workflow()]): `"expr"` (default), `"mixed"`,
-#'   `"abund"`, `"mixed.recv"` or `"mixed.send"`.
+#'   `"abund"`, `"mixed.recv"`, `"mixed.send"` or `"total"`. `"total"` tests the
+#'   whole CID entry, `A + E + M` (the size part, if separate, is excluded), by
+#'   the studentized covariance of the summed abundance and per-cell parts; its
+#'   effect size is `cor.total = cor.abund + cor.expr + cor.mixed`. Like the
+#'   abundance block, the total is not calibrated against background gene
+#'   pairs, which co-vary through shared composition.
 #' @param nperm `NULL` (default): p-values from the normal approximation of the
 #'   studentized statistic, calibrated in simulation at n = 47-120 (4.4-5.8% at
 #'   alpha = 0.05). An integer: studentized permutation p-values instead; the
@@ -209,7 +219,7 @@ abundance_cov <- function(W, M) {
 #' @export
 cid_pair_components <- function(g1.id, g2.id, g1.bulk, g2.bulk, g1.deconv, g2.deconv, W,
                                 method = c("lmdi2", "pearson"), lib.size = NULL,
-                                target = c("expr", "mixed", "abund", "mixed.recv", "mixed.send"),
+                                target = c("expr", "mixed", "abund", "mixed.recv", "mixed.send", "total"),
                                 ns.min = 5, nperm = NULL, seed = 1234, size = c("separate", "abundance")) {
   method <- match.arg(method); target <- match.arg(target); size <- match.arg(size)
   if (method == "pearson" && target != "expr")
@@ -256,7 +266,8 @@ cid_pair_components <- function(g1.id, g2.id, g1.bulk, g2.bulk, g1.deconv, g2.de
     stat <- function(A2, E2) list(abund = blk(A1, A2), expr = blk(E1, E2), mixed = blk(A1, E2) + blk(E1, A2),
                                   mixed.send = blk(A1, E2), mixed.recv = blk(E1, A2))
     tstat <- function(A2, E2) list(abund = stud(A1, A2), expr = stud(E1, E2), mixed = stud2(A1, E2, E1, A2),
-                                   mixed.send = stud(A1, E2), mixed.recv = stud(E1, A2))
+                                   mixed.send = stud(A1, E2), mixed.recv = stud(E1, A2),
+                                   total = stud(A1 + E1, A2 + E2))
     tot.cov <- cov(b1, b2); norm.c <- sqrt(var(b1) * var(b2)); tot.cor <- cor(b1, b2)
     eta.cov <- tot.cov - sum(blk(cen(s1$total[, cts, drop = FALSE]), cen(s2$total[, cts, drop = FALSE])))
   } else {
@@ -313,7 +324,7 @@ cid_pair_components <- function(g1.id, g2.id, g1.bulk, g2.bulk, g1.deconv, g2.de
     df[[paste0("p.asym.", b)]] <- 2 * stats::pnorm(-abs(as.vector(tobs[[b]])))
   }
   tb <- target
-  if (tb == "total") stop("target = 'total' is not supported here; use cid_pair(method = 'lmdi') for the total.")
+  if (tb == "total") df$cor.total <- df$cor.abund + df$cor.expr + df$cor.mixed
   df$ct.cor <- df[[paste0("cor.", tb)]]
   df$p.value <- df[[paste0("p.", tb)]]; df$adj.p.value <- df[[paste0("adj.p.", tb)]]
   df$method <- method; df$target <- tb

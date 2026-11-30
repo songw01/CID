@@ -1,14 +1,14 @@
 test_that("mixed block is the sum of its two halves", {
   x <- sim_cid_inputs()
   W <- proportions_from_z(x$Zarr)
-  d <- cid_pair_components("g001", "g003", x$bulk.lognorm["g001", ], x$bulk.lognorm["g003", ],
-                           x$Zarr[, "g001", ], x$Zarr[, "g003", ], W = W)
+  d <- cid_pair_components("L", "R", x$bulk.lognorm["L", ], x$bulk.lognorm["R", ],
+                           x$Zarr[, "L", ], x$Zarr[, "R", ], W = W)
   expect_true(all(c("cor.mixed.send", "cor.mixed.recv", "adj.p.mixed.recv", "z.mixed.send") %in% names(d)))
   expect_equal(d$cov.mixed, d$cov.mixed.send + d$cov.mixed.recv, tolerance = 1e-12)
   expect_equal(d$ct.cov, d$cov.abund + d$cov.expr + d$cov.mixed, tolerance = 1e-12)
   ## receiver half of (gene1 in k, gene2 in l) = sender half of the swapped pair (gene2 in l, gene1 in k)
-  s <- cid_pair_components("g003", "g001", x$bulk.lognorm["g003", ], x$bulk.lognorm["g001", ],
-                           x$Zarr[, "g003", ], x$Zarr[, "g001", ], W = W)
+  s <- cid_pair_components("R", "L", x$bulk.lognorm["R", ], x$bulk.lognorm["L", ],
+                           x$Zarr[, "R", ], x$Zarr[, "L", ], W = W)
   m <- merge(d, s, by.x = c("celltype.1", "celltype.2"), by.y = c("celltype.2", "celltype.1"))
   expect_equal(m$cov.mixed.recv.x, m$cov.mixed.send.y, tolerance = 1e-12)
 })
@@ -44,9 +44,9 @@ test_that("networks aggregate interaction calls per sender -> receiver", {
 test_that("cid_meta combines studentized statistics by Stouffer", {
   x <- sim_cid_inputs()
   W <- proportions_from_z(x$Zarr)
-  d <- cid_pair_components("g001", "g003", x$bulk.lognorm["g001", ], x$bulk.lognorm["g003", ],
-                           x$Zarr[, "g001", ], x$Zarr[, "g003", ], W = W)
-  d$interaction.name <- "g001_g003"; d$group <- "G"
+  d <- cid_pair_components("L", "R", x$bulk.lognorm["L", ], x$bulk.lognorm["R", ],
+                           x$Zarr[, "L", ], x$Zarr[, "R", ], W = W)
+  d$interaction.name <- "L_R"; d$group <- "G"
   m <- cid_meta(list(a = d, b = d))
   m <- m[match(paste(d$celltype.1, d$celltype.2), paste(m$celltype.1, m$celltype.2)), ]
   expect_equal(m$z.expr, sqrt(2) * d$z.expr, tolerance = 1e-10)

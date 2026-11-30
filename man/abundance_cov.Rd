@@ -9,8 +9,8 @@ abundance_cov(W, M)
 \arguments{
 \item{W}{samples x cell types proportions.}
 
-\item{M}{genes x cell types mean per-cell expression (e.g. from
-\code{\link[=build_signature]{build_signature()}}, or \code{beta} from \code{\link[=pearson_contrib]{pearson_contrib()}}).}
+\item{M}{genes x cell types mean per-cell expression (e.g. \code{beta} from
+\code{\link[=pearson_contrib]{pearson_contrib()}}).}
 }
 \value{
 genes x genes matrix.

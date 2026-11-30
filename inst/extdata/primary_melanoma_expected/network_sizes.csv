@@ -1,0 +1,31 @@
+cohort,network,edges,genes
+Kunz et al. 2019,Bulk,50118,18512
+Kunz et al. 2019,Tumor specific,50253,18602
+Kunz et al. 2019,CID tumor (total),22384,9761
+Kunz et al. 2019,CID tumor (co-regulation),21158,9482
+Kunz et al. 2019,CID tumor (abundance),24611,10245
+Kunz et al. 2019,CID tumor-dominant edges,18975,8314
+Kunz et al. 2019,"Bulk, tumor-expressed genes",24899,10330
+Kunz et al. 2019,"Bulk weights, CID total edges",22384,9761
+Kunz et al. 2019,"CID tumor (total, calibrated)",4,5
+Kunz et al. 2019,"CID tumor (co-regulation, calibrated)",12,6
+Badal et al. 2017,Bulk,49829,18425
+Badal et al. 2017,Tumor specific,42720,15802
+Badal et al. 2017,CID tumor (total),23172,9788
+Badal et al. 2017,CID tumor (co-regulation),19436,9076
+Badal et al. 2017,CID tumor (abundance),24817,10174
+Badal et al. 2017,CID tumor-dominant edges,13702,6522
+Badal et al. 2017,"Bulk, tumor-expressed genes",25272,10330
+Badal et al. 2017,"Bulk weights, CID total edges",23172,9788
+Badal et al. 2017,"CID tumor (total, calibrated)",0,0
+Badal et al. 2017,"CID tumor (co-regulation, calibrated)",4,5
+TCGA,Bulk,50061,18525
+TCGA,Tumor specific,50015,18518
+TCGA,CID tumor (total),25474,9878
+TCGA,CID tumor (co-regulation),25245,9860
+TCGA,CID tumor (abundance),26547,10066
+TCGA,CID tumor-dominant edges,19151,8258
+TCGA,"Bulk, tumor-expressed genes",27197,10339
+TCGA,"Bulk weights, CID total edges",25474,9878
+TCGA,"CID tumor (total, calibrated)",11,6
+TCGA,"CID tumor (co-regulation, calibrated)",14,7

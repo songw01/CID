@@ -2,8 +2,7 @@
 #'
 #' TMM-normalized CPM plus a log2-CPM in which the prior count is scaled per
 #' sample by library size (same scheme as edgeR's `cpm(log = TRUE)`). The scaled
-#' prior count is returned because [cid_pair()] uses it as the "eta" term when
-#' `method = "exact.normalized"`.
+#' prior count enters the LMDI decomposition through the remainder term `eta`.
 #'
 #' @param cnt genes x samples count matrix.
 #' @param prior.count prior count added before the log.
@@ -26,18 +25,3 @@ lognormalize_cpm <- function(cnt, prior.count = 2) {
        prior.count.scaled = prior.count.scaled)
 }
 
-#' Log-CPM per cell type from a deconvolved expression array
-#'
-#' @param deconv.gene.expr samples x genes x cell types array (e.g. from
-#'   `InstaPrism::get_Z_array()`).
-#' @return named list (one per cell type) of genes x samples log2-CPM matrices.
-#' @export
-normalize_ct_expr <- function(deconv.gene.expr) {
-  cts <- dimnames(deconv.gene.expr)[[3]]
-  out <- lapply(seq_along(cts), function(i) {
-    dge <- edgeR::calcNormFactors(edgeR::DGEList(counts = t(deconv.gene.expr[, , i])))
-    edgeR::cpm(dge, log = TRUE)
-  })
-  names(out) <- cts
-  out
-}

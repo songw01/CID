@@ -8,11 +8,10 @@ cid_lr_workflow(
   int.table,
   bulk.lognorm,
   deconv.gene.expr,
-  prior.count = 2,
   pct,
   pct.cutoff = 5,
   pval.cutoff = 0.05,
-  method = "lmdi",
+  method = c("lmdi2", "pearson"),
   BPPARAM = NULL,
   null = c("empirical", "theoretical"),
   null.min.total = 200,
@@ -28,8 +27,6 @@ cid_lr_workflow(
 \item{deconv.gene.expr}{samples x genes x cell types array
 (\code{InstaPrism::get_Z_array()}), same samples as \code{bulk.lognorm}.}
 
-\item{prior.count}{per-sample prior count (\code{lognormalize_cpm()$prior.count.scaled}).}
-
 \item{pct}{genes x cell types matrix from \code{\link[=pct_expressed]{pct_expressed()}} /
 \code{\link[=pct_expressed_seurat]{pct_expressed_seurat()}}; cell-type names must match the deconvolution.}
 
@@ -37,9 +34,9 @@ cid_lr_workflow(
 
 \item{pval.cutoff}{adjusted p-value cutoff.}
 
-\item{method}{\code{"lmdi"} (default) or the legacy \code{"exact.normalized"}, passed
-to \code{\link[=cid_pair]{cid_pair()}}; or \code{"lmdi2"} / \code{"pearson"}, passed to
-\code{\link[=cid_pair_components]{cid_pair_components()}} (abundance-aware; need \code{W}).}
+\item{method}{\code{"lmdi2"} (default; two-factor LMDI with abundance, expression
+and mixed blocks) or \code{"pearson"} (Pearson residuals; expression block only),
+passed to \code{\link[=cid_pair_components]{cid_pair_components()}}.}
 
 \item{BPPARAM}{optional BiocParallel parameter to run interactions in parallel.}
 
@@ -58,8 +55,8 @@ interactors, where most tested pairs are expected to interact).}
 
 \item{null.min.total}{minimum number of expressed entries for the empirical null.}
 
-\item{...}{further arguments to \code{\link[=cid_pair]{cid_pair()}} / \code{\link[=cid_pair_components]{cid_pair_components()}}
-(\code{nperm}, \code{seed}, \code{ns.min}, ...).}
+\item{...}{further arguments to \code{\link[=cid_pair_components]{cid_pair_components()}}
+(\code{nperm}, \code{seed}, \code{ns.min}, \code{size}, ...).}
 }
 \value{
 list with \code{cid.per.interaction} (per-interaction data.frames) and

@@ -9,8 +9,7 @@ cid_lr_each(
   receptor.gene,
   bulk.lognorm,
   deconv.gene.expr,
-  prior.count = 2,
-  method = "lmdi",
+  method = c("lmdi2", "pearson"),
   pct = NULL,
   W = NULL,
   lib.size = NULL,
@@ -28,28 +27,27 @@ several symbols and every ligand x receptor gene pair is tested.}
 \item{deconv.gene.expr}{samples x genes x cell types array
 (\code{InstaPrism::get_Z_array()}), same samples as \code{bulk.lognorm}.}
 
-\item{prior.count}{per-sample prior count (\code{lognormalize_cpm()$prior.count.scaled}).}
-
-\item{method}{\code{"lmdi"} (default) or the legacy \code{"exact.normalized"}, passed
-to \code{\link[=cid_pair]{cid_pair()}}; or \code{"lmdi2"} / \code{"pearson"}, passed to
-\code{\link[=cid_pair_components]{cid_pair_components()}} (abundance-aware; need \code{W}).}
+\item{method}{\code{"lmdi2"} (default; two-factor LMDI with abundance, expression
+and mixed blocks) or \code{"pearson"} (Pearson residuals; expression block only),
+passed to \code{\link[=cid_pair_components]{cid_pair_components()}}.}
 
 \item{pct}{optional genes x cell types percent-expressing matrix to attach.}
 
-\item{W}{samples x cell types proportions, for \code{"lmdi2"} / \code{"pearson"}.}
+\item{W}{samples x cell types proportions (mRNA fractions, see \code{\link[=mrna_fractions]{mrna_fractions()}}).}
 
 \item{lib.size}{effective library sizes, for \code{"pearson"}.}
 
 \item{target}{block used for \code{p.value} / \code{adj.p.value} with \code{"lmdi2"}:
-\code{"expr"} (co-regulation, default), \code{"mixed"} (recruitment-like) or \code{"abund"}.}
+\code{"expr"} (co-regulation, default), \code{"mixed"} (recruitment-like), \code{"abund"}
+or \code{"total"}.}
 
 \item{verbose}{print each pair as it is tested.}
 
-\item{...}{further arguments to \code{\link[=cid_pair]{cid_pair()}} / \code{\link[=cid_pair_components]{cid_pair_components()}}
-(\code{nperm}, \code{seed}, \code{ns.min}, ...).}
+\item{...}{further arguments to \code{\link[=cid_pair_components]{cid_pair_components()}}
+(\code{nperm}, \code{seed}, \code{ns.min}, \code{size}, ...).}
 }
 \value{
-data.frame of \code{\link[=cid_pair]{cid_pair()}} rows for all gene pairs, with
+data.frame of \code{\link[=cid_pair_components]{cid_pair_components()}} rows for all gene pairs, with
 \code{genetype.1 = "ligand"} and \code{genetype.2 = "receptor"}; \code{NULL} if any gene
 is missing from the data.
 }

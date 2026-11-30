@@ -34,7 +34,7 @@ pct_expressed_seurat <- function(seu, ct.col, genes = NULL) {
 
 #' Attach percent-expressing columns to CID output
 #'
-#' @param cid data.frame from [cid_pair()] / [cid_lr_each()].
+#' @param cid data.frame from [cid_pair_components()] / [cid_lr_each()].
 #' @param pct genes x cell types matrix from [pct_expressed()].
 #' @return `cid` with `pct.expressed.1` (gene.1 in celltype.1) and
 #'   `pct.expressed.2` (gene.2 in celltype.2).
@@ -52,44 +52,37 @@ add_pct_expressed <- function(cid, pct) {
 #' @param bulk.lognorm genes x samples log2 expression (`lognormalize_cpm()$cpm.lognorm`).
 #' @param deconv.gene.expr samples x genes x cell types array
 #'   (`InstaPrism::get_Z_array()`), same samples as `bulk.lognorm`.
-#' @param prior.count per-sample prior count (`lognormalize_cpm()$prior.count.scaled`).
-#' @param method `"lmdi"` (default) or the legacy `"exact.normalized"`, passed
-#'   to [cid_pair()]; or `"lmdi2"` / `"pearson"`, passed to
-#'   [cid_pair_components()] (abundance-aware; need `W`).
-#' @param W samples x cell types proportions, for `"lmdi2"` / `"pearson"`.
+#' @param method `"lmdi2"` (default; two-factor LMDI with abundance, expression
+#'   and mixed blocks) or `"pearson"` (Pearson residuals; expression block only),
+#'   passed to [cid_pair_components()].
+#' @param W samples x cell types proportions (mRNA fractions, see [mrna_fractions()]).
 #' @param lib.size effective library sizes, for `"pearson"`.
 #' @param target block used for `p.value` / `adj.p.value` with `"lmdi2"`:
-#'   `"expr"` (co-regulation, default), `"mixed"` (recruitment-like) or `"abund"`.
+#'   `"expr"` (co-regulation, default), `"mixed"` (recruitment-like), `"abund"`
+#'   or `"total"`.
 #' @param pct optional genes x cell types percent-expressing matrix to attach.
 #' @param verbose print each pair as it is tested.
-#' @param ... further arguments to [cid_pair()] / [cid_pair_components()]
-#'   (`nperm`, `seed`, `ns.min`, ...).
-#' @return data.frame of [cid_pair()] rows for all gene pairs, with
+#' @param ... further arguments to [cid_pair_components()]
+#'   (`nperm`, `seed`, `ns.min`, `size`, ...).
+#' @return data.frame of [cid_pair_components()] rows for all gene pairs, with
 #'   `genetype.1 = "ligand"` and `genetype.2 = "receptor"`; `NULL` if any gene
 #'   is missing from the data.
 #' @export
 cid_lr_each <- function(ligand.gene, receptor.gene, bulk.lognorm, deconv.gene.expr,
-                        prior.count = 2, method = "lmdi", pct = NULL,
+                        method = c("lmdi2", "pearson"), pct = NULL,
                         W = NULL, lib.size = NULL, target = "expr",
                         verbose = FALSE, ...) {
-  comp <- method %in% c("lmdi2", "pearson")
-  if (comp && is.null(W)) stop("method = '", method, "' needs W (samples x cell types proportions).")
+  method <- .cid_method(method)
+  if (is.null(W)) stop("method = '", method, "' needs W (samples x cell types proportions).")
   bg <- intersect(rownames(bulk.lognorm), dimnames(deconv.gene.expr)[[2]])
   if (!all(c(ligand.gene, receptor.gene) %in% bg)) return(NULL)
   res <- list()
   for (lg in ligand.gene) for (rc in receptor.gene) {
     if (verbose) message("Testing: ", lg, " - ", rc)
-    out <- if (comp) {
-      cid_pair_components(lg, rc,
-                          g1.bulk = bulk.lognorm[lg, ], g2.bulk = bulk.lognorm[rc, ],
-                          g1.deconv = deconv.gene.expr[, lg, ], g2.deconv = deconv.gene.expr[, rc, ],
-                          W = W, method = method, lib.size = lib.size, target = target, ...)
-    } else {
-      cid_pair(lg, rc,
-               g1.bulk = bulk.lognorm[lg, ], g2.bulk = bulk.lognorm[rc, ],
-               g1.deconv = deconv.gene.expr[, lg, ], g2.deconv = deconv.gene.expr[, rc, ],
-               method = method, prior.count = prior.count, ...)
-    }
+    out <- cid_pair_components(lg, rc,
+                               g1.bulk = bulk.lognorm[lg, ], g2.bulk = bulk.lognorm[rc, ],
+                               g1.deconv = deconv.gene.expr[, lg, ], g2.deconv = deconv.gene.expr[, rc, ],
+                               W = W, method = method, lib.size = lib.size, target = target, ...)
     if (!is.null(out)) {
       out$genetype.1 <- "ligand"; out$genetype.2 <- "receptor"
       res[[length(res) + 1]] <- out
@@ -133,15 +126,15 @@ cid_lr_each <- function(ligand.gene, receptor.gene, bulk.lognorm, deconv.gene.ex
 #'   `interaction.summary` (one row per significant interaction x sender x receiver),
 #'   and, with the empirical null, `null.fit` (fitted null mean and SD per block and entry).
 #' @export
-cid_lr_workflow <- function(int.table, bulk.lognorm, deconv.gene.expr, prior.count = 2,
+cid_lr_workflow <- function(int.table, bulk.lognorm, deconv.gene.expr,
                             pct, pct.cutoff = 5, pval.cutoff = 0.05,
-                            method = "lmdi", BPPARAM = NULL,
+                            method = c("lmdi2", "pearson"), BPPARAM = NULL,
                             null = c("empirical", "theoretical"), null.min.total = 200, ...) {
-  null <- match.arg(null)
+  null <- match.arg(null); method <- .cid_method(method)
   split_sym <- function(s) trimws(strsplit(s, ",")[[1]])
   run_one <- function(i) {
     out <- cid_lr_each(split_sym(int.table$ligand.symbol[i]), split_sym(int.table$receptor.symbol[i]),
-                       bulk.lognorm, deconv.gene.expr, prior.count = prior.count,
+                       bulk.lognorm, deconv.gene.expr,
                        method = method, pct = pct, ...)
     if (!is.null(out) && nrow(out)) out$interaction.name <- int.table$interaction_name[i]
     out
@@ -216,4 +209,15 @@ cid_lr_workflow <- function(int.table, bulk.lognorm, deconv.gene.expr, prior.cou
     res[[i]] <- d
   }
   list(res = res, fit = fit)
+}
+
+## Exact match only, so that the single-factor methods removed in 0.2.0
+## ("lmdi", "count.normalized", "exact.normalized") fail loudly instead of
+## partially matching "lmdi2".
+.cid_method <- function(method) {
+  if (identical(method, c("lmdi2", "pearson"))) return("lmdi2")
+  if (length(method) != 1 || !method %in% c("lmdi2", "pearson"))
+    stop("'method' should be one of \"lmdi2\", \"pearson\". The single-factor methods ",
+         "(\"lmdi\", \"count.normalized\", \"exact.normalized\") were removed in CID 0.2.0.")
+  method
 }

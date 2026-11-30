@@ -11,49 +11,49 @@ library(CID)
 library(ggplot2)
 
 ## ----build, eval = FALSE--------------------------------------------------------------------------
-#  library(InstaPrism); library(Seurat); library(CellChat); library(readxl)
-#  
-#  ## single-cell reference: 24 cell states
-#  seu <- readRDS("seu.rpca_integrated.RDS")          # Biermann et al. 2022
-#  seu <- subset(seu, !(cell_type_main %in% c("CNS cells", "Low-quality cells")) &
-#                  cell_type_fine != "Contamination" &
-#                  !grepl("doublet|Doublet|Undetermined", cell_type_fine))
-#  cyc <- seu$cell_type_fine == "Cycling cells"
-#  seu$cell_type_fine[cyc & seu$cell_type_main == "T/NK cells"] <- "Cycling T-cells"
-#  seu$cell_type_fine[cyc & seu$cell_type_main == "Myeloid cells"] <- "Cycling myeloid cells"
-#  sc.exp <- GetAssayData(seu, layer = "counts")
-#  sc.exp <- sc.exp[rowSums(sc.exp > 0) > 20, ]
-#  ref <- refPrepare(sc_Expr = sc.exp, cell.type.labels = seu$cell_type_main,
-#                    cell.state.labels = seu$cell_type_fine)
-#  
-#  ## ligand-receptor pairs: secreted signaling, cytokines and immune checkpoints
-#  pttrn <- "PD-L1|TIGIT|CD226|CTLA4|SIRP|BTLA|CD96|PDCD|LAG|CD27|CD70|OX40|TIM|LGAL|CD134|TNF|HLA"
-#  DB <- CellChatDB.human$interaction
-#  int.table <- subset(DB, annotation == "Secreted Signaling" | grepl("cytokine", ligand.secreted_type) |
-#                        grepl(pttrn, receptor) | grepl(pttrn, ligand))
-#  lr.genes <- unique(trimws(unlist(strsplit(c(int.table$ligand.symbol, int.table$receptor.symbol), ","))))
-#  
-#  ## bulk counts and response groups (best overall response, BR)
-#  cnt <- read.delim("rnaseq_rawcounts.txt")
-#  cnt <- as.matrix(cnt[, -1]); rownames(cnt) <- read.delim("rnaseq_rawcounts.txt")[[1]]
-#  cif <- read_excel("41591_2019_654_MOESM4_ESM.xlsx", sheet = 1, skip = 2)
-#  colnames(cif)[1] <- "sample.id"
-#  counts <- list(NR = cnt[, colnames(cnt) %in% cif$sample.id[cif$BR %in% c("PD", "SD")]],
-#                 RE = cnt[, colnames(cnt) %in% cif$sample.id[cif$BR %in% c("PR", "CR")]])
-#  
-#  ## per group: normalize, deconvolve, amounts of cells
-#  groups <- lapply(counts, function(x) {
-#    nl <- lognormalize_cpm(x, prior.count = 2)
-#    ip <- InstaPrism(bulk_Expr = nl$cpm.norm, refPhi_cs = ref)
-#    Zarr <- get_Z_array(ip, n.core = 8, resolution = "cs")      # samples x genes x cell states
-#    W.cpm <- mrna_fractions(Zarr, scale = "cpm")                # use ALL genes, before subsetting
-#    g <- intersect(intersect(lr.genes, rownames(nl$cpm.lognorm)), dimnames(Zarr)[[2]])
-#    list(bulk.lognorm = nl$cpm.lognorm[g, ], Zarr = Zarr[, g, ], W.cpm = W.cpm)
-#  })
-#  pct <- pct_expressed_seurat(seu, "cell_type_fine", lr.genes)
-#  liu <- list(groups = groups, pct = pct,
-#              int.table = int.table[, c("interaction_name", "pathway_name", "annotation",
-#                                        "ligand.symbol", "receptor.symbol")])
+# library(InstaPrism); library(Seurat); library(CellChat); library(readxl)
+# 
+# ## single-cell reference: 24 cell states
+# seu <- readRDS("seu.rpca_integrated.RDS")          # Biermann et al. 2022
+# seu <- subset(seu, !(cell_type_main %in% c("CNS cells", "Low-quality cells")) &
+#                 cell_type_fine != "Contamination" &
+#                 !grepl("doublet|Doublet|Undetermined", cell_type_fine))
+# cyc <- seu$cell_type_fine == "Cycling cells"
+# seu$cell_type_fine[cyc & seu$cell_type_main == "T/NK cells"] <- "Cycling T-cells"
+# seu$cell_type_fine[cyc & seu$cell_type_main == "Myeloid cells"] <- "Cycling myeloid cells"
+# sc.exp <- GetAssayData(seu, layer = "counts")
+# sc.exp <- sc.exp[rowSums(sc.exp > 0) > 20, ]
+# ref <- refPrepare(sc_Expr = sc.exp, cell.type.labels = seu$cell_type_main,
+#                   cell.state.labels = seu$cell_type_fine)
+# 
+# ## ligand-receptor pairs: secreted signaling, cytokines and immune checkpoints
+# pttrn <- "PD-L1|TIGIT|CD226|CTLA4|SIRP|BTLA|CD96|PDCD|LAG|CD27|CD70|OX40|TIM|LGAL|CD134|TNF|HLA"
+# DB <- CellChatDB.human$interaction
+# int.table <- subset(DB, annotation == "Secreted Signaling" | grepl("cytokine", ligand.secreted_type) |
+#                       grepl(pttrn, receptor) | grepl(pttrn, ligand))
+# lr.genes <- unique(trimws(unlist(strsplit(c(int.table$ligand.symbol, int.table$receptor.symbol), ","))))
+# 
+# ## bulk counts and response groups (best overall response, BR)
+# cnt <- read.delim("rnaseq_rawcounts.txt")
+# cnt <- as.matrix(cnt[, -1]); rownames(cnt) <- read.delim("rnaseq_rawcounts.txt")[[1]]
+# cif <- read_excel("41591_2019_654_MOESM4_ESM.xlsx", sheet = 1, skip = 2)
+# colnames(cif)[1] <- "sample.id"
+# counts <- list(NR = cnt[, colnames(cnt) %in% cif$sample.id[cif$BR %in% c("PD", "SD")]],
+#                RE = cnt[, colnames(cnt) %in% cif$sample.id[cif$BR %in% c("PR", "CR")]])
+# 
+# ## per group: normalize, deconvolve, amounts of cells
+# groups <- lapply(counts, function(x) {
+#   nl <- lognormalize_cpm(x, prior.count = 2)
+#   ip <- InstaPrism(bulk_Expr = nl$cpm.norm, refPhi_cs = ref)
+#   Zarr <- get_Z_array(ip, n.core = 8, resolution = "cs")      # samples x genes x cell states
+#   W.cpm <- mrna_fractions(Zarr, scale = "cpm")                # use ALL genes, before subsetting
+#   g <- intersect(intersect(lr.genes, rownames(nl$cpm.lognorm)), dimnames(Zarr)[[2]])
+#   list(bulk.lognorm = nl$cpm.lognorm[g, ], Zarr = Zarr[, g, ], W.cpm = W.cpm)
+# })
+# pct <- pct_expressed_seurat(seu, "cell_type_fine", lr.genes)
+# liu <- list(groups = groups, pct = pct,
+#             int.table = int.table[, c("interaction_name", "pathway_name", "annotation",
+#                                       "ligand.symbol", "receptor.symbol")])
 
 ## ----load-----------------------------------------------------------------------------------------
 liu <- readRDS(system.file("extdata", "liu2019_lr.rds", package = "CID"))

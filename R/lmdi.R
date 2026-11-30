@@ -49,22 +49,3 @@ lmdi_contrib <- function(bulk_log, deconv) {
   sweep(comp, 2, G * pi_k, "-") / (L * log(2))
 }
 
-#' LMDI contributions for many genes at once
-#'
-#' @param bulk_log samples x genes log2 bulk.
-#' @param Z list (one per cell type) of samples x genes linear-scale matrices
-#'   (see [as_z_list()]), same samples and genes as `bulk_log`.
-#' @return named list of samples x genes contribution matrices: one per cell
-#'   type plus `eta`. Their sum equals the column-centred `bulk_log`.
-#' @keywords internal
-lmdi_contrib_matrix <- function(bulk_log, Z) {
-  tot <- 2^bulk_log
-  comp <- c(Z, list(eta = tot - Reduce(`+`, Z)))
-  G <- 2^colMeans(bulk_log)
-  L <- log_mean(tot, matrix(G, nrow(tot), ncol(tot), byrow = TRUE))
-  denom <- L * log(2)
-  lapply(comp, function(z) {
-    pi_k <- colMeans(z / tot)
-    sweep(z, 2, G * pi_k, "-") / denom
-  })
-}

@@ -12,14 +12,26 @@ test_that("two-factor LMDI and Pearson contributions are exactly additive", {
   expect_equal(rowSums(p$contrib), p$resid, tolerance = 1e-10)
 })
 
-test_that("lmdi2 blocks add up to the LMDI total from cid_pair", {
+test_that("lmdi2 blocks add up to the single-factor LMDI total", {
   s <- sim_comp()
-  a <- comp_pair(s, "B1", "B2", nperm = NULL)
+  a <- comp_pair(s, "B1", "B2", nperm = NULL, size = "abundance")
   expect_equal(a$cov.abund + a$cov.expr + a$cov.mixed, a$ct.cov, tolerance = 1e-10)
-  l <- cid_pair("B1", "B2", s$nl$cpm.lognorm["B1", ], s$nl$cpm.lognorm["B2", ],
-                s$Zarr[, "B1", ], s$Zarr[, "B2", ], nperm = NULL)
-  k <- function(d) paste(d$celltype.1, d$celltype.2)
-  expect_equal(a$ct.cov[order(k(a))], l$ct.cov[order(k(l))], tolerance = 1e-10)
+  b1 <- s$nl$cpm.lognorm["B1", ]; b2 <- s$nl$cpm.lognorm["B2", ]
+  C1 <- lmdi_contrib(b1, s$Zarr[, "B1", ]); C2 <- lmdi_contrib(b2, s$Zarr[, "B2", ])
+  cts <- colnames(s$Wm)
+  tot <- crossprod(scale(C1[, cts], scale = FALSE), scale(C2[, cts], scale = FALSE)) / (nrow(C1) - 1)
+  for (i in seq_len(nrow(a)))
+    expect_equal(a$ct.cov[i], tot[a$celltype.1[i], a$celltype.2[i]], tolerance = 1e-10)
+})
+
+test_that("target = 'total' tests A + E + M with its own studentized statistic", {
+  s <- sim_comp()
+  d <- comp_pair(s, "A1", "A2", nperm = NULL, target = "total")
+  expect_equal(d$ct.cor, d$cor.abund + d$cor.expr + d$cor.mixed, tolerance = 1e-12)
+  expect_equal(d$p.value, d$p.total)
+  e <- entry(d, "Tcell", "Tcell")
+  expect_lt(e$p.total, 1e-4)
+  expect_true(all(is.finite(d$z.total)))
 })
 
 test_that("planted signals land in the expected blocks", {

@@ -7,7 +7,7 @@
 add_pct_expressed(cid, pct)
 }
 \arguments{
-\item{cid}{data.frame from \code{\link[=cid_pair]{cid_pair()}} / \code{\link[=cid_lr_each]{cid_lr_each()}}.}
+\item{cid}{data.frame from \code{\link[=cid_pair_components]{cid_pair_components()}} / \code{\link[=cid_lr_each]{cid_lr_each()}}.}
 
 \item{pct}{genes x cell types matrix from \code{\link[=pct_expressed]{pct_expressed()}}.}
 }

@@ -18,6 +18,5 @@ list with \code{cpm.norm} (linear CPM, the input for InstaPrism),
 \description{
 TMM-normalized CPM plus a log2-CPM in which the prior count is scaled per
 sample by library size (same scheme as edgeR's \code{cpm(log = TRUE)}). The scaled
-prior count is returned because \code{\link[=cid_pair]{cid_pair()}} uses it as the "eta" term when
-\code{method = "exact.normalized"}.
+prior count enters the LMDI decomposition through the remainder term \code{eta}.
 }

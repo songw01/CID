@@ -1,9 +1,9 @@
 # CID: Cell-Type Interaction Decomposition
 
-CID decomposes gene-gene covariance in bulk RNA-seq into **within-cell-type**
-and **cross-cell-type** parts. It uses cell-type-resolved expression from
-deconvolution with a single-cell reference (InstaPrism, BayesPrism) or from
-matched single-cell pseudobulk.
+CID decomposes gene-gene covariance in bulk RNA-seq into **cell type × cell
+type** entries, and each entry into an **abundance**, a **co-regulation** and a
+**mixed** (recruitment-like) block. It uses cell type-resolved expression from
+deconvolution with a single-cell reference (e.g. InstaPrism, BayesPrism).
 
 Bulk expression is the sum of cell-type contributions, but covariances are
 computed on **log2** bulk, where the sum is not additive. CID splits each
@@ -18,17 +18,8 @@ Here T_i = 2^(log2 bulk), G is the geometric mean, π_k is the average share of
 component k, and L(a, b) = (a − b)/(ln a − ln b) is the logarithmic mean. The
 prior count and any deconvolution mismatch form an extra `eta` component. Each
 cell type is credited with its change from its usual level, so a high but
-stable expresser gets almost nothing. Then:
-
-```
-Cov(log2 y_g, log2 y_h) = Σ_k Cov(c_kg, c_kh)       within cell type   (diagonal)
-                        + Σ_{k≠l} Cov(c_kg, c_lh)   cross cell type    (off-diagonal)
-                        + eta terms
-```
-
-When several cell types vary at once, part of the log2 covariance is a
-log-scale interaction. It cannot be credited to one cell type and appears in
-the cross terms.
+stable expresser gets almost nothing. Each contribution is then split again
+into abundance and per-cell expression parts (two-factor LMDI, below).
 
 ## Install
 
@@ -36,8 +27,7 @@ the cross terms.
 # from the CID project folder
 devtools::install("CIDpkg")            # or devtools::load_all("CIDpkg") while developing
 # optional
-BiocManager::install(c("variancePartition", "BiocParallel"))
-install.packages("nnls")
+BiocManager::install("BiocParallel")
 ```
 
 ## Tutorial
@@ -56,22 +46,17 @@ minutes).
 | Step | Functions |
 |---|---|
 | Normalize bulk | `lognormalize_cpm()` |
-| Cell-type-resolved expression (Z) | `as_z_list()` / `as_z_array()` for InstaPrism `get_Z_array()` output; `z_from_paired_sc()`; `deconvolve_bayesprism()`; `deconvolve_nnls()` (Part A only) |
-| CID per gene pair (cell type × cell type, permutation p-values) | `cid_pair()` (`method = "lmdi"` default; legacy `"count.normalized"`, `"exact.normalized"`), `cid_within_cross()`, `lmdi_contrib()` |
+| Cell type-resolved expression (Z) and fractions | `as_z_list()` / `as_z_array()` for InstaPrism `get_Z_array()` or BayesPrism output; `mrna_fractions()`, `proportions_from_z()`, `refine_fractions()` |
+| CID per gene pair (cell type × cell type; A, E, M blocks; studentized tests) | `cid_pair_components()` (`"lmdi2"`, `"pearson"`), `lmdi2_contrib()`, `lmdi_contrib()`, `pearson_contrib()`, `pearson_residuals()`, `abundance_cov()` |
 | Ligand-receptor workflow | `cid_lr_each()`, `cid_lr_workflow()`, `pct_expressed()`, `pct_expressed_seurat()`, `add_pct_expressed()` |
-| Matrix-wide exact split (log2 via LMDI, or linear) | `cov_decompose_exact()`, `cov_pairs_table()` |
-| Abundance-aware split (abundance / co-regulation / recruitment-like) | `cid_pair_components()` (`"lmdi2"`, `"pearson"`), `lmdi2_contrib()`, `pearson_contrib()`, `pearson_residuals()`, `abundance_cov()`, `mrna_fractions()`, `refine_fractions()` |
-| Mixed-model split (variancePartition) | `vp_cov_decompose()` |
-| Cell type networks per signaling pathway | `cid_lr_table()`, `cid_network()`, `cid_networks()`, `cid_pathway_summary()`, `cid_meta()` (cross-cohort Stouffer) |
-| Plots | `plot_cid_network()`, `plot_cid_pair()`, `plot_cov_exact()`, `plot_vp_pairs()` |
-| Simulation with known truth | `simulate_cid()`, `simulate_cid_components()` |
+| Empirical-null recalibration | `cid_empirical_null()` (applied by default in `cid_lr_workflow()`) |
+| Cohorts and groups | `cid_meta()` (cross-cohort Stouffer), `cid_group_perm()` |
+| Cell type networks per signaling pathway | `cid_lr_table()`, `cid_network()`, `cid_networks()`, `cid_pathway_summary()`, `plot_cid_network()` |
+| Abundance × co-regulation quadrants | `cid_quadrants()`, `cid_quadrant_diff()`, `plot_cid_quadrants()` |
+| Simulation with known truth | `simulate_cid_components()` |
 
-Old script names (`calculate_cid.per.pair_v3`, `CID.LR_each`,
-`lognormalize.cpm`, ...) still work as wrappers and keep their original
-methods. See `?legacy`.
-
-`inst/scripts/example_workflow.R` runs end to end on simulated data. It also
-includes a template for a real cohort using InstaPrism.
+See `NEWS.md` for what was removed in 0.2.0. Version 0.1.8 is needed only to
+rerun analyses that used the single-factor `cid_pair()` or the legacy wrappers.
 
 ## Abundance-aware CID
 
@@ -80,9 +65,10 @@ Z_ik = w_ik · x_ik. Much bulk covariance comes from cell-type abundance
 alone: two T-cell genes co-vary whenever T-cell infiltration varies.
 `cid_pair_components()` separates this from co-regulation.
 
-**`method = "lmdi2"` (log2 scale).** Each LMDI term splits exactly as
+**`method = "lmdi2"` (log2 scale; default).** Each LMDI term splits exactly as
 Z − Z\* = L(Z, Z\*)·[ln(w/w\*) + ln(x/x\*)], so each cell type × cell type
-entry splits into three parts that add up to the LMDI total:
+entry splits into three parts that add up to the LMDI total. `target = "total"`
+tests the whole entry (A + E + M) by the same studentized statistic.
 
 | Block | Meaning | Example |
 |---|---|---|
@@ -252,38 +238,3 @@ recalibrated values (BH within gene pair, as before), the theoretical values are
 strong deconvolution distortion). Entries with fewer than 30 expressed pairs use the null pooled over entries; with
 fewer than 200 expressed entries in total the workflow keeps the theoretical null and warns. Use
 `null = "theoretical"` for a hand-picked list of known interactors, where most tested pairs are expected to interact.
-
-## variancePartition decomposition
-
-variancePartition partitions variance, not covariance. `vp_cov_decompose()`
-therefore fits each gene *g*, *h* and *g + h*, and uses
-`Cov = [V(g+h) − V(g) − V(h)] / 2` for each variance component. The data are
-in long format (sample × cell type) with `~ (1|CellType) + (1|Sample) + ...`:
-
-- `Sample`: co-variation shared across cell types (cross-cell-type)
-- `Residuals`: sample × cell type-specific co-variation (cell type-specific)
-- `CellType`: cell-type identity (marker structure), not co-variation across samples
-
-This answers a different question from `cid_pair()`: whether co-regulation is
-shared across cell types or specific to one. Its components do not add up to
-the bulk log2 covariance. The default `scale = "expression"` models
-per-cell-type expression, log2(Z/w + 1). Z from proportional allocation (`deconvolve_nnls`) carries
-no cell type-specific signal on that scale, so it is refused.
-
-## Changes from `scripts_wms/R_functions.v5*.R`
-
-- New default `method = "lmdi"`. The legacy methods split each sample's log
-  deviation by each cell type's *share* of the gene (`count.normalized`) or by
-  a rescaled leave-one-out attribution (`exact.normalized`). Both credit high
-  but stable expressers. In a simulation where all covariance came from
-  T cell × T cell, they reported about 16% T×T, about 45% tumor×tumor and about
-  40% cross. LMDI reported 100% T×T.
-- With the legacy methods, `cid_pair()` matches the original
-  `calculate_cid.per.pair_v3` exactly (tested against both v5 files).
-- In `R_functions.v5_optimized.R`, the `count.normalized` branch returned a
-  sample × sample matrix rather than cell type × cell type. The fix is a
-  transpose. `exact.normalized`, which the LR workflow uses, was not affected.
-- When samples with zero expression are dropped, a per-sample `prior.count` is
-  now subset to match. Before, it was recycled against the remaining samples.
-- Percent expressing is computed directly from counts with exact cell-type
-  names. This removes the `scCustomize` and fuzzy-matching dependency.

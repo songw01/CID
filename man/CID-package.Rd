@@ -12,18 +12,27 @@ bulk covariance between two genes splits into terms for gene 1 in cell type
 within-cell-type part and the off-diagonal is the cross-cell-type part.
 }
 \details{
+CID splits each cell type's contribution further into an abundance part and
+a per-cell expression part (two-factor LMDI), which gives three blocks per
+entry: abundance (A), co-regulation (E) and mixed (M; recruitment-like).
+
 Main entry points:
 \itemize{
-\item Inputs: \code{\link[=as_z_list]{as_z_list()}} (InstaPrism / BayesPrism arrays), \code{\link[=z_from_paired_sc]{z_from_paired_sc()}},
-\code{\link[=deconvolve_nnls]{deconvolve_nnls()}}, \code{\link[=deconvolve_bayesprism]{deconvolve_bayesprism()}}, \code{\link[=lognormalize_cpm]{lognormalize_cpm()}}.
-\item Per gene pair, cell type x cell type: \code{\link[=cid_pair]{cid_pair()}}, summarised by
-\code{\link[=cid_within_cross]{cid_within_cross()}}.
-\item Ligand-receptor workflow: \code{\link[=cid_lr_each]{cid_lr_each()}}, \code{\link[=cid_lr_workflow]{cid_lr_workflow()}},
-\code{\link[=pct_expressed]{pct_expressed()}}.
-\item Matrix-wide decomposition: \code{\link[=cov_decompose_exact]{cov_decompose_exact()}}, \code{\link[=cov_pairs_table]{cov_pairs_table()}}.
-\item Mixed-model decomposition: \code{\link[=vp_cov_decompose]{vp_cov_decompose()}} (variancePartition).
-\item Plots: \code{\link[=plot_cid_pair]{plot_cid_pair()}}, \code{\link[=plot_cov_exact]{plot_cov_exact()}}, \code{\link[=plot_vp_pairs]{plot_vp_pairs()}}.
-\item Simulation with known truth: \code{\link[=simulate_cid]{simulate_cid()}}.
+\item Inputs: \code{\link[=as_z_list]{as_z_list()}} / \code{\link[=as_z_array]{as_z_array()}} (InstaPrism or BayesPrism Z),
+\code{\link[=lognormalize_cpm]{lognormalize_cpm()}}, \code{\link[=mrna_fractions]{mrna_fractions()}}, \code{\link[=proportions_from_z]{proportions_from_z()}},
+\code{\link[=refine_fractions]{refine_fractions()}}.
+\item Per gene pair, cell type x cell type: \code{\link[=cid_pair_components]{cid_pair_components()}}
+(A, E and M blocks, or Pearson residuals, with studentized tests), built on
+\code{\link[=lmdi2_contrib]{lmdi2_contrib()}}, \code{\link[=lmdi_contrib]{lmdi_contrib()}}, \code{\link[=pearson_contrib]{pearson_contrib()}}, \code{\link[=pearson_residuals]{pearson_residuals()}}
+and \code{\link[=abundance_cov]{abundance_cov()}}.
+\item Ligand-receptor screens: \code{\link[=cid_lr_each]{cid_lr_each()}}, \code{\link[=cid_lr_workflow]{cid_lr_workflow()}},
+\code{\link[=pct_expressed]{pct_expressed()}}, \code{\link[=pct_expressed_seurat]{pct_expressed_seurat()}}, \code{\link[=add_pct_expressed]{add_pct_expressed()}}, with
+recalibration against an empirical null (\code{\link[=cid_empirical_null]{cid_empirical_null()}}).
+\item Cohorts and groups: \code{\link[=cid_meta]{cid_meta()}}, \code{\link[=cid_group_perm]{cid_group_perm()}}.
+\item Networks and summaries: \code{\link[=cid_lr_table]{cid_lr_table()}}, \code{\link[=cid_network]{cid_network()}}, \code{\link[=cid_networks]{cid_networks()}},
+\code{\link[=cid_pathway_summary]{cid_pathway_summary()}}, \code{\link[=plot_cid_network]{plot_cid_network()}}, \code{\link[=cid_quadrants]{cid_quadrants()}},
+\code{\link[=cid_quadrant_diff]{cid_quadrant_diff()}}, \code{\link[=plot_cid_quadrants]{plot_cid_quadrants()}}.
+\item Simulation with known truth: \code{\link[=simulate_cid_components]{simulate_cid_components()}}.
 }
 }
 \author{

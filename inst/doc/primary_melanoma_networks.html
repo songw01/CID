@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="utf-8" />
+<meta name="generator" content="pandoc" />
+<meta http-equiv="X-UA-Compatible" content="IE=EDGE" />
+
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+<meta name="author" content="Won-Min Song" />
+
+<meta name="date" content="2026-11-30" />
+
+<title>CID on co-expression networks: tumor cell networks of primary melanoma, DepMap dependency and LINCS perturbation signatures</title>
+
+<script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
+// be compatible with the behavior of Pandoc < 2.8).
+document.addEventListener('DOMContentLoaded', function(e) {
+  var hs = document.querySelectorAll("div.section[class*='level'] > :first-child");
+  var i, h, a;
+  for (i = 0; i < hs.length; i++) {
+    h = hs[i];
+    if (!/^h[1-6]$/i.test(h.tagName)) continue;  // it should be a header h1-h6
+    a = h.attributes;
+    while (a.length > 0) h.removeAttribute(a[0].name);
+  }
+});
+</script>
+
+<style type="text/css">
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+span.underline{text-decoration: underline;}
+div.column{display: inline-block; vertical-align: top; width: 50%;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+</style>
+
+
+
+<style type="text/css">
+code {
+white-space: pre;
+}
+.sourceCode {
+overflow: visible;
+}
+</style>
+<style type="text/css" data-origin="pandoc">
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+{ counter-reset: source-line 0; }
+pre.numberSource code > span
+{ position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+{ content: counter(source-line);
+position: relative; left: -1em; text-align: right; vertical-align: baseline;
+border: none; display: inline-block;
+-webkit-touch-callout: none; -webkit-user-select: none;
+-khtml-user-select: none; -moz-user-select: none;
+-ms-user-select: none; user-select: none;
+padding: 0 4px; width: 4em;
+color: #aaaaaa;
+}
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa; padding-left: 4px; }
+div.sourceCode
+{ }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } 
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.at { color: #7d9029; } 
+code span.bn { color: #40a070; } 
+code span.bu { color: #008000; } 
+code span.cf { color: #007020; font-weight: bold; } 
+code span.ch { color: #4070a0; } 
+code span.cn { color: #880000; } 
+code span.co { color: #60a0b0; font-style: italic; } 
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.do { color: #ba2121; font-style: italic; } 
+code span.dt { color: #902000; } 
+code span.dv { color: #40a070; } 
+code span.er { color: #ff0000; font-weight: bold; } 
+code span.ex { } 
+code span.fl { color: #40a070; } 
+code span.fu { color: #06287e; } 
+code span.im { color: #008000; font-weight: bold; } 
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } 
+code span.kw { color: #007020; font-weight: bold; } 
+code span.op { color: #666666; } 
+code span.ot { color: #007020; } 
+code span.pp { color: #bc7a00; } 
+code span.sc { color: #4070a0; } 
+code span.ss { color: #bb6688; } 
+code span.st { color: #4070a0; } 
+code span.va { color: #19177c; } 
+code span.vs { color: #4070a0; } 
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } 
+</style>
+<script>
+// apply pandoc div.sourceCode style to pre.sourceCode instead
+(function() {
+  var sheets = document.styleSheets;
+  for (var i = 0; i < sheets.length; i++) {
+    if (sheets[i].ownerNode.dataset["origin"] !== "pandoc") continue;
+    try { var rules = sheets[i].cssRules; } catch (e) { continue; }
+    var j = 0;
+    while (j < rules.length) {
+      var rule = rules[j];
+      // check if there is a div.sourceCode rule
+      if (rule.type !== rule.STYLE_RULE || rule.selectorText !== "div.sourceCode") {
+        j++;
+        continue;
+      }
+      var style = rule.style.cssText;
+      // check if color or background-color is set
+      if (rule.style.color === '' && rule.style.backgroundColor === '') {
+        j++;
+        continue;
+      }
+      // replace div.sourceCode by a pre.sourceCode rule
+      sheets[i].deleteRule(j);
+      sheets[i].insertRule('pre.sourceCode{' + style + '}', j);
+    }
+  }
+})();
+</script>
+
+
+
+
+<style type="text/css">body {
+background-color: #fff;
+margin: 1em auto;
+max-width: 700px;
+overflow: visible;
+padding-left: 2em;
+padding-right: 2em;
+font-family: "Open Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+font-size: 14px;
+line-height: 1.35;
+}
+#TOC {
+clear: both;
+margin: 0 0 10px 10px;
+padding: 4px;
+width: 400px;
+border: 1px solid #CCCCCC;
+border-radius: 5px;
+background-color: #f6f6f6;
+font-size: 13px;
+line-height: 1.3;
+}
+#TOC .toctitle {
+font-weight: bold;
+font-size: 15px;
+margin-left: 5px;
+}
+#TOC ul {
+padding-left: 40px;
+margin-left: -1.5em;
+margin-top: 5px;
+margin-bottom: 5px;
+}
+#TOC ul ul {
+margin-left: -2em;
+}
+#TOC li {
+line-height: 16px;
+}
+table {
+margin: 1em auto;
+border-width: 1px;
+border-color: #DDDDDD;
+border-style: outset;
+border-collapse: collapse;
+}
+table th {
+border-width: 2px;
+padding: 5px;
+border-style: inset;
+}
+table td {
+border-width: 1px;
+border-style: inset;
+line-height: 18px;
+padding: 5px 5px;
+}
+table, table th, table td {
+border-left-style: none;
+border-right-style: none;
+}
+table thead, table tr.even {
+background-color: #f7f7f7;
+}
+p {
+margin: 0.5em 0;
+}
+blockquote {
+background-color: #f6f6f6;
+padding: 0.25em 0.75em;
+}
+hr {
+border-style: solid;
+border: none;
+border-top: 1px solid #777;
+margin: 28px 0;
+}
+dl {
+margin-left: 0;
+}
+dl dd {
+margin-bottom: 13px;
+margin-left: 13px;
+}
+dl dt {
+font-weight: bold;
+}
+ul {
+margin-top: 0;
+}
+ul li {
+list-style: circle outside;
+}
+ul ul {
+margin-bottom: 0;
+}
+pre, code {
+background-color: #f7f7f7;
+border-radius: 3px;
+color: #333;
+white-space: pre-wrap; 
+}
+pre {
+border-radius: 3px;
+margin: 5px 0px 10px 0px;
+padding: 10px;
+}
+pre:not([class]) {
+background-color: #f7f7f7;
+}
+code {
+font-family: Consolas, Monaco, 'Courier New', monospace;
+font-size: 85%;
+}
+p > code, li > code {
+padding: 2px 0px;
+}
+div.figure {
+text-align: center;
+}
+img {
+background-color: #FFFFFF;
+padding: 2px;
+border: 1px solid #DDDDDD;
+border-radius: 3px;
+border: 1px solid #CCCCCC;
+margin: 0 5px;
+}
+h1 {
+margin-top: 0;
+font-size: 35px;
+line-height: 40px;
+}
+h2 {
+border-bottom: 4px solid #f7f7f7;
+padding-top: 10px;
+padding-bottom: 2px;
+font-size: 145%;
+}
+h3 {
+border-bottom: 2px solid #f7f7f7;
+padding-top: 10px;
+font-size: 120%;
+}
+h4 {
+border-bottom: 1px solid #f7f7f7;
+margin-left: 8px;
+font-size: 105%;
+}
+h5, h6 {
+border-bottom: 1px solid #ccc;
+font-size: 105%;
+}
+a {
+color: #0033dd;
+text-decoration: none;
+}
+a:hover {
+color: #6666ff; }
+a:visited {
+color: #800080; }
+a:visited:hover {
+color: #BB00BB; }
+a[href^="http:"] {
+text-decoration: underline; }
+a[href^="https:"] {
+text-decoration: underline; }
+
+code > span.kw { color: #555; font-weight: bold; } 
+code > span.dt { color: #902000; } 
+code > span.dv { color: #40a070; } 
+code > span.bn { color: #d14; } 
+code > span.fl { color: #d14; } 
+code > span.ch { color: #d14; } 
+code > span.st { color: #d14; } 
+code > span.co { color: #888888; font-style: italic; } 
+code > span.ot { color: #007020; } 
+code > span.al { color: #ff0000; font-weight: bold; } 
+code > span.fu { color: #900; font-weight: bold; } 
+code > span.er { color: #a61717; background-color: #e3d2d2; } 
+</style>
+
+
+
+
+</head>
+
+<body>
+
+
+
+
+<h1 class="title toc-ignore">CID on co-expression networks: tumor cell
+networks of primary melanoma, DepMap dependency and LINCS perturbation
+signatures</h1>
+<h4 class="author">Won-Min Song</h4>
+<h4 class="date">2026-11-30</h4>
+
+
+<div id="TOC">
+<ul>
+<li><a href="#what-this-vignette-does" id="toc-what-this-vignette-does">What this vignette does</a></li>
+<li><a href="#inputs" id="toc-inputs">1. Inputs</a></li>
+<li><a href="#deconvolution" id="toc-deconvolution">2.
+Deconvolution</a></li>
+<li><a href="#cid-on-every-network-edge" id="toc-cid-on-every-network-edge">3. CID on every network edge</a></li>
+<li><a href="#tumor-cell-networks" id="toc-tumor-cell-networks">4. Tumor
+cell networks</a></li>
+<li><a href="#depmap-node-strength-against-gene-dependency" id="toc-depmap-node-strength-against-gene-dependency">5. DepMap: node
+strength against gene dependency</a></li>
+<li><a href="#lincs-shrna-signatures-in-network-neighborhoods" id="toc-lincs-shrna-signatures-in-network-neighborhoods">6. LINCS: shRNA
+signatures in network neighborhoods</a></li>
+<li><a href="#notes" id="toc-notes">Notes</a></li>
+<li><a href="#session-info" id="toc-session-info">Session info</a></li>
+<li><a href="#references" id="toc-references">References</a></li>
+</ul>
+</div>
+
+<div id="what-this-vignette-does" class="section level2">
+<h2>What this vignette does</h2>
+<p>A bulk co-expression network joins two genes when they co-vary across
+tumors. It does not say <strong>which cells</strong> carry an edge. In a
+tumor, many edges come from changes in the amount of immune or stromal
+cells, not from regulation inside tumor cells.</p>
+<p>Here CID is applied to every edge of a bulk co-expression network.
+Each edge is split by cell type pair, and the tumor cell × tumor cell
+entry gives a <strong>tumor cell network</strong>. We then ask whether
+this network is closer to tumor cell biology than the bulk network, by
+two tests that use data from pure melanoma cell lines:</p>
+<ol style="list-style-type: decimal">
+<li><strong>DepMap dependency.</strong> Hub genes of a tumor cell
+network should be genes that melanoma cell lines depend on. We correlate
+node strength with the CRISPR gene effect of each skin cancer cell
+line.</li>
+<li><strong>LINCS perturbation.</strong> Knocking down a gene in A375
+melanoma cells should change the genes near it in the network. We test
+whether each shRNA signature is enriched in the 5-step neighborhood of
+its target.</li>
+</ol>
+<p>The vignette reproduces the corresponding results of the CID
+manuscript for three primary melanoma cohorts (TCGA SKCM, Kunz et
+al. 2019 and Badal et al. 2017). It covers:</p>
+<ol style="list-style-type: decimal">
+<li>the inputs;</li>
+<li>deconvolution of each cohort with InstaPrism;</li>
+<li>CID on every network edge;</li>
+<li>tumor cell networks from the CID blocks;</li>
+<li>the DepMap test;</li>
+<li>the LINCS test.</li>
+</ol>
+<p>The full run takes about 10 minutes on two cores and needs about 4 GB
+of memory.</p>
+<blockquote>
+<p><strong>The input bundle was not found when this vignette was built,
+so the analysis chunks were not run.</strong> Set the environment
+variable <code>CID_PRIMARY_DATA</code> to the folder of the bundle and
+rebuild. The stored manuscript results are shown in sections 4 to 6.</p>
+</blockquote>
+</div>
+<div id="inputs" class="section level2">
+<h2>1. Inputs</h2>
+<p>The inputs are too large for the package and are distributed as a
+separate bundle, <code>CID_primary_melanoma_vignette_data</code> (see
+the CID repository and the Zenodo archive of the manuscript). Point
+<code>data.dir</code> to the unpacked folder.</p>
+<table>
+<colgroup>
+<col width="33%" />
+<col width="33%" />
+<col width="33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>File</th>
+<th>Content</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>bulk_counts.rds</code></td>
+<td>list of three gene × sample raw count matrices</td>
+<td>TCGA SKCM primary tumors (n = 103), Kunz et al. 2019 (GSE112509, n =
+56), Badal et al. 2017 (GSE98394, n = 51)</td>
+</tr>
+<tr class="even">
+<td><code>megena_network.&lt;cohort&gt;.txt</code></td>
+<td>bulk co-expression network (MEGENA planar filtered network):
+<code>row</code>, <code>col</code>, <code>weight</code></td>
+<td>built for the manuscript with MEGENA on each cohort</td>
+</tr>
+<tr class="odd">
+<td><code>megena_network_tumor_specific.&lt;cohort&gt;.txt</code></td>
+<td>MEGENA network built on deconvolved tumor-specific expression</td>
+<td>comparator, built for the manuscript</td>
+</tr>
+<tr class="even">
+<td><code>instaprism_reference_biermann2022.rds</code></td>
+<td>InstaPrism reference (<code>refPhi_cs</code>), 24 cell states in 7
+cell types</td>
+<td>Biermann et al. 2022 single-nucleus RNA-seq (GSE200218)</td>
+</tr>
+<tr class="odd">
+<td><code>pct_expressed_biermann2022.rds</code></td>
+<td>percentage of reference cells expressing each gene, per cell type
+(<code>ct</code>) and cell state (<code>cs</code>)</td>
+<td>same reference</td>
+</tr>
+<tr class="even">
+<td><code>depmap_25Q3_CRISPRGeneEffect_skin.csv.gz</code></td>
+<td>CRISPR gene effect (Chronos) of 75 skin cancer cell lines</td>
+<td>DepMap Public 25Q3</td>
+</tr>
+<tr class="odd">
+<td><code>lincs_A375_shRNA_DEGs.txt.gz</code></td>
+<td>up- and down-regulated genes of each shRNA knockdown in A375 (fold
+change ≥ 1.2, FDR &lt; 0.05)</td>
+<td>LINCS L1000 (GSE92742)</td>
+</tr>
+<tr class="even">
+<td><code>expected/</code></td>
+<td>results of the manuscript, for comparison</td>
+<td>this analysis</td>
+</tr>
+</tbody>
+</table>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" tabindex="-1"></a><span class="fu">library</span>(CID)</span>
+<span id="cb1-2"><a href="#cb1-2" tabindex="-1"></a><span class="fu">library</span>(InstaPrism)</span>
+<span id="cb1-3"><a href="#cb1-3" tabindex="-1"></a><span class="fu">library</span>(data.table)</span>
+<span id="cb1-4"><a href="#cb1-4" tabindex="-1"></a><span class="fu">library</span>(igraph)</span>
+<span id="cb1-5"><a href="#cb1-5" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
+<span id="cb1-6"><a href="#cb1-6" tabindex="-1"></a></span>
+<span id="cb1-7"><a href="#cb1-7" tabindex="-1"></a>cohorts <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="at">TCGA =</span> <span class="st">&quot;TCGA&quot;</span>, <span class="at">Kunz.et.al_2019 =</span> <span class="st">&quot;Kunz et al. 2019&quot;</span>, <span class="at">Badal.et.al_2017 =</span> <span class="st">&quot;Badal et al. 2017&quot;</span>)</span>
+<span id="cb1-8"><a href="#cb1-8" tabindex="-1"></a>counts <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">file.path</span>(data.dir, <span class="st">&quot;bulk_counts.rds&quot;</span>))</span>
+<span id="cb1-9"><a href="#cb1-9" tabindex="-1"></a><span class="fu">sapply</span>(counts, dim)</span>
+<span id="cb1-10"><a href="#cb1-10" tabindex="-1"></a></span>
+<span id="cb1-11"><a href="#cb1-11" tabindex="-1"></a><span class="do">## single-cell reference: drop the &quot;Undetermined&quot; state and renormalize</span></span>
+<span id="cb1-12"><a href="#cb1-12" tabindex="-1"></a>ref <span class="ot">&lt;-</span> <span class="fu">suppressWarnings</span>(<span class="fu">readRDS</span>(<span class="fu">file.path</span>(data.dir, <span class="st">&quot;instaprism_reference_biermann2022.rds&quot;</span>)))</span>
+<span id="cb1-13"><a href="#cb1-13" tabindex="-1"></a>keep <span class="ot">&lt;-</span> <span class="fu">colnames</span>(ref<span class="sc">@</span>phi.cs) <span class="sc">!=</span> <span class="st">&quot;Undetermined&quot;</span></span>
+<span id="cb1-14"><a href="#cb1-14" tabindex="-1"></a>ref<span class="sc">@</span>phi.cs <span class="ot">&lt;-</span> <span class="fu">sweep</span>(ref<span class="sc">@</span>phi.cs[, keep], <span class="dv">2</span>, <span class="fu">colSums</span>(ref<span class="sc">@</span>phi.cs[, keep]), <span class="st">&quot;/&quot;</span>)</span>
+<span id="cb1-15"><a href="#cb1-15" tabindex="-1"></a>ref<span class="sc">@</span>map <span class="ot">&lt;-</span> <span class="fu">lapply</span>(ref<span class="sc">@</span>map, setdiff, <span class="st">&quot;Undetermined&quot;</span>)</span>
+<span id="cb1-16"><a href="#cb1-16" tabindex="-1"></a><span class="fu">names</span>(ref<span class="sc">@</span>map)</span>
+<span id="cb1-17"><a href="#cb1-17" tabindex="-1"></a></span>
+<span id="cb1-18"><a href="#cb1-18" tabindex="-1"></a><span class="do">## % of reference cells expressing each gene, per cell type</span></span>
+<span id="cb1-19"><a href="#cb1-19" tabindex="-1"></a>pct <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="fu">file.path</span>(data.dir, <span class="st">&quot;pct_expressed_biermann2022.rds&quot;</span>))<span class="sc">$</span>ct</span>
+<span id="cb1-20"><a href="#cb1-20" tabindex="-1"></a><span class="fu">round</span>(pct[<span class="fu">c</span>(<span class="st">&quot;MLANA&quot;</span>, <span class="st">&quot;CD3E&quot;</span>, <span class="st">&quot;COL1A1&quot;</span>), ], <span class="dv">1</span>)</span></code></pre></div>
+<div id="building-the-reference-yourself-not-run" class="section level3">
+<h3>Building the reference yourself (not run)</h3>
+<p>The reference and the percentage table were built from the Seurat
+object of Biermann et al. (2022) as below.</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" tabindex="-1"></a><span class="fu">library</span>(Seurat)</span>
+<span id="cb2-2"><a href="#cb2-2" tabindex="-1"></a>seu <span class="ot">&lt;-</span> <span class="fu">readRDS</span>(<span class="st">&quot;seu.rpca_integrated.RDS&quot;</span>)</span>
+<span id="cb2-3"><a href="#cb2-3" tabindex="-1"></a>seu <span class="ot">&lt;-</span> <span class="fu">subset</span>(seu, <span class="sc">!</span>(cell_type_main <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">&quot;CNS cells&quot;</span>, <span class="st">&quot;Low-quality cells&quot;</span>)) <span class="sc">&amp;</span> cell_type_fine <span class="sc">!=</span> <span class="st">&quot;Contamination&quot;</span>)</span>
+<span id="cb2-4"><a href="#cb2-4" tabindex="-1"></a>cyc <span class="ot">&lt;-</span> seu<span class="sc">$</span>cell_type_fine <span class="sc">==</span> <span class="st">&quot;Cycling cells&quot;</span></span>
+<span id="cb2-5"><a href="#cb2-5" tabindex="-1"></a>seu<span class="sc">$</span>cell_type_fine[cyc <span class="sc">&amp;</span> seu<span class="sc">$</span>cell_type_main <span class="sc">==</span> <span class="st">&quot;T/NK cells&quot;</span>] <span class="ot">&lt;-</span> <span class="st">&quot;Cycling T-cells&quot;</span></span>
+<span id="cb2-6"><a href="#cb2-6" tabindex="-1"></a>seu<span class="sc">$</span>cell_type_fine[cyc <span class="sc">&amp;</span> seu<span class="sc">$</span>cell_type_main <span class="sc">==</span> <span class="st">&quot;Myeloid cells&quot;</span>] <span class="ot">&lt;-</span> <span class="st">&quot;Cycling myeloid cells&quot;</span></span>
+<span id="cb2-7"><a href="#cb2-7" tabindex="-1"></a>sc.exp <span class="ot">&lt;-</span> <span class="fu">GetAssayData</span>(seu, <span class="at">layer =</span> <span class="st">&quot;counts&quot;</span>); sc.exp <span class="ot">&lt;-</span> sc.exp[<span class="fu">rowSums</span>(sc.exp <span class="sc">&gt;</span> <span class="dv">0</span>) <span class="sc">&gt;</span> <span class="dv">20</span>, ]</span>
+<span id="cb2-8"><a href="#cb2-8" tabindex="-1"></a>ref <span class="ot">&lt;-</span> <span class="fu">refPrepare</span>(<span class="at">sc_Expr =</span> sc.exp, <span class="at">cell.type.labels =</span> seu<span class="sc">$</span>cell_type_main, <span class="at">cell.state.labels =</span> seu<span class="sc">$</span>cell_type_fine)</span>
+<span id="cb2-9"><a href="#cb2-9" tabindex="-1"></a>pct <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">ct =</span> <span class="fu">pct_expressed_seurat</span>(seu, <span class="st">&quot;cell_type_main&quot;</span>), <span class="at">cs =</span> <span class="fu">pct_expressed_seurat</span>(seu, <span class="st">&quot;cell_type_fine&quot;</span>))</span></code></pre></div>
+</div>
+</div>
+<div id="deconvolution" class="section level2">
+<h2>2. Deconvolution</h2>
+<p>For each cohort, counts are TMM-normalized, deconvolved with
+InstaPrism, and summed over cell states to the seven cell types. The
+amount of each cell type is computed over <strong>all</strong>
+deconvolved genes, before subsetting to network genes.</p>
+<div class="sourceCode" id="cb3"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" tabindex="-1"></a><span class="cf">if</span> (<span class="fu">requireNamespace</span>(<span class="st">&quot;pbapply&quot;</span>, <span class="at">quietly =</span> <span class="cn">TRUE</span>)) pbapply<span class="sc">::</span><span class="fu">pboptions</span>(<span class="at">type =</span> <span class="st">&quot;none&quot;</span>)   <span class="co"># no progress bars</span></span>
+<span id="cb3-2"><a href="#cb3-2" tabindex="-1"></a>inputs <span class="ot">&lt;-</span> <span class="fu">lapply</span>(<span class="fu">setNames</span>(<span class="fu">names</span>(cohorts), <span class="fu">names</span>(cohorts)), <span class="cf">function</span>(co) {</span>
+<span id="cb3-3"><a href="#cb3-3" tabindex="-1"></a>  net <span class="ot">&lt;-</span> <span class="fu">read.delim</span>(<span class="fu">file.path</span>(data.dir, <span class="fu">sprintf</span>(<span class="st">&quot;megena_network.%s.txt&quot;</span>, co)))</span>
+<span id="cb3-4"><a href="#cb3-4" tabindex="-1"></a>  nl <span class="ot">&lt;-</span> <span class="fu">lognormalize_cpm</span>(counts[[co]], <span class="at">prior.count =</span> <span class="dv">2</span>)</span>
+<span id="cb3-5"><a href="#cb3-5" tabindex="-1"></a>  ip <span class="ot">&lt;-</span> <span class="fu">InstaPrism</span>(<span class="at">bulk_Expr =</span> nl<span class="sc">$</span>cpm.norm, <span class="at">refPhi_cs =</span> ref, <span class="at">n.core =</span> <span class="dv">2</span>, <span class="at">verbose =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb3-6"><a href="#cb3-6" tabindex="-1"></a>  Z <span class="ot">&lt;-</span> <span class="fu">get_Z_array</span>(ip, <span class="at">n.core =</span> <span class="dv">2</span>, <span class="at">resolution =</span> <span class="st">&quot;ct&quot;</span>)           <span class="co"># samples x genes x cell types</span></span>
+<span id="cb3-7"><a href="#cb3-7" tabindex="-1"></a>  W <span class="ot">&lt;-</span> <span class="fu">mrna_fractions</span>(Z, <span class="at">scale =</span> <span class="st">&quot;cpm&quot;</span>)                          <span class="co"># amount of each cell type</span></span>
+<span id="cb3-8"><a href="#cb3-8" tabindex="-1"></a>  g <span class="ot">&lt;-</span> <span class="fu">intersect</span>(<span class="fu">intersect</span>(<span class="fu">union</span>(net<span class="sc">$</span>row, net<span class="sc">$</span>col), <span class="fu">rownames</span>(nl<span class="sc">$</span>cpm.lognorm)), <span class="fu">dimnames</span>(Z)[[<span class="dv">2</span>]])</span>
+<span id="cb3-9"><a href="#cb3-9" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">bulk.lognorm =</span> nl<span class="sc">$</span>cpm.lognorm[g, ], <span class="at">Zarr =</span> Z[, g, , <span class="at">drop =</span> <span class="cn">FALSE</span>], <span class="at">W.cpm =</span> W, <span class="at">net =</span> net)</span>
+<span id="cb3-10"><a href="#cb3-10" tabindex="-1"></a>})</span>
+<span id="cb3-11"><a href="#cb3-11" tabindex="-1"></a><span class="fu">sapply</span>(inputs, <span class="cf">function</span>(x) <span class="fu">c</span>(<span class="at">samples =</span> <span class="fu">dim</span>(x<span class="sc">$</span>Zarr)[<span class="dv">1</span>], <span class="at">network.genes =</span> <span class="fu">dim</span>(x<span class="sc">$</span>Zarr)[<span class="dv">2</span>], <span class="at">bulk.edges =</span> <span class="fu">nrow</span>(x<span class="sc">$</span>net)))</span>
+<span id="cb3-12"><a href="#cb3-12" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">colMeans</span>(inputs<span class="sc">$</span>TCGA<span class="sc">$</span>W.cpm), <span class="dv">3</span>)                            <span class="co"># mean amount per cell type, TCGA</span></span></code></pre></div>
+</div>
+<div id="cid-on-every-network-edge" class="section level2">
+<h2>3. CID on every network edge</h2>
+<p><code>cid_pair_components()</code> decomposes one gene pair. A
+network has about 50,000 edges, so we compute the same quantities for
+all edges at once. The helpers below first split each gene into its
+per-sample abundance (A), per-cell expression (E) and size factor (S)
+contributions with <code>lmdi2_contrib()</code>, then form every cell
+type × cell type entry of every edge.</p>
+<div class="sourceCode" id="cb4"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" tabindex="-1"></a>center <span class="ot">&lt;-</span> <span class="cf">function</span>(m) <span class="fu">sweep</span>(m, <span class="dv">2</span>, <span class="fu">colMeans</span>(m))</span>
+<span id="cb4-2"><a href="#cb4-2" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" tabindex="-1"></a><span class="do">## per-gene contributions: samples x genes x cell types arrays</span></span>
+<span id="cb4-4"><a href="#cb4-4" tabindex="-1"></a>gene_contributions <span class="ot">&lt;-</span> <span class="cf">function</span>(x) {</span>
+<span id="cb4-5"><a href="#cb4-5" tabindex="-1"></a>  Z <span class="ot">&lt;-</span> x<span class="sc">$</span>Zarr; smp <span class="ot">&lt;-</span> <span class="fu">dimnames</span>(Z)[[<span class="dv">1</span>]]; genes <span class="ot">&lt;-</span> <span class="fu">dimnames</span>(Z)[[<span class="dv">2</span>]]; cts <span class="ot">&lt;-</span> <span class="fu">dimnames</span>(Z)[[<span class="dv">3</span>]]</span>
+<span id="cb4-6"><a href="#cb4-6" tabindex="-1"></a>  size <span class="ot">&lt;-</span> <span class="fu">rowSums</span>(x<span class="sc">$</span>W.cpm[smp, , <span class="at">drop =</span> <span class="cn">FALSE</span>]); W <span class="ot">&lt;-</span> x<span class="sc">$</span>W.cpm[smp, cts, drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
+<span id="cb4-7"><a href="#cb4-7" tabindex="-1"></a>  A <span class="ot">&lt;-</span> E <span class="ot">&lt;-</span> S <span class="ot">&lt;-</span> <span class="fu">array</span>(<span class="cn">NA_real_</span>, <span class="fu">dim</span>(Z), <span class="fu">dimnames</span>(Z)); B <span class="ot">&lt;-</span> x<span class="sc">$</span>bulk.lognorm[genes, smp, drop <span class="ot">=</span> <span class="cn">FALSE</span>]</span>
+<span id="cb4-8"><a href="#cb4-8" tabindex="-1"></a>  <span class="cf">for</span> (j <span class="cf">in</span> <span class="fu">seq_along</span>(genes)) {</span>
+<span id="cb4-9"><a href="#cb4-9" tabindex="-1"></a>    p <span class="ot">&lt;-</span> <span class="fu">lmdi2_contrib</span>(B[j, ], Z[, j, ], W, <span class="at">size =</span> size)</span>
+<span id="cb4-10"><a href="#cb4-10" tabindex="-1"></a>    A[, j, ] <span class="ot">&lt;-</span> <span class="fu">center</span>(p<span class="sc">$</span>abund); E[, j, ] <span class="ot">&lt;-</span> <span class="fu">center</span>(p<span class="sc">$</span>expr); S[, j, ] <span class="ot">&lt;-</span> <span class="fu">center</span>(p<span class="sc">$</span>size)</span>
+<span id="cb4-11"><a href="#cb4-11" tabindex="-1"></a>  }</span>
+<span id="cb4-12"><a href="#cb4-12" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">A =</span> A, <span class="at">E =</span> E, <span class="at">S =</span> S, <span class="at">B =</span> B, <span class="at">celltypes =</span> cts)</span>
+<span id="cb4-13"><a href="#cb4-13" tabindex="-1"></a>}</span>
+<span id="cb4-14"><a href="#cb4-14" tabindex="-1"></a></span>
+<span id="cb4-15"><a href="#cb4-15" tabindex="-1"></a><span class="do">## studentized covariance statistic of two contributions</span></span>
+<span id="cb4-16"><a href="#cb4-16" tabindex="-1"></a>stud <span class="ot">&lt;-</span> <span class="cf">function</span>(x, y) { n <span class="ot">&lt;-</span> <span class="fu">nrow</span>(x); s <span class="ot">&lt;-</span> <span class="fu">colSums</span>(x <span class="sc">*</span> y); s <span class="sc">/</span> <span class="fu">sqrt</span>(<span class="fu">pmax</span>(<span class="fu">colSums</span>(x<span class="sc">^</span><span class="dv">2</span> <span class="sc">*</span> y<span class="sc">^</span><span class="dv">2</span>) <span class="sc">-</span> s<span class="sc">^</span><span class="dv">2</span> <span class="sc">/</span> n, <span class="fl">1e-300</span>)) }</span>
+<span id="cb4-17"><a href="#cb4-17" tabindex="-1"></a></span>
+<span id="cb4-18"><a href="#cb4-18" tabindex="-1"></a><span class="do">## all cell type x cell type entries of the gene pairs (g1[i], g2[i])</span></span>
+<span id="cb4-19"><a href="#cb4-19" tabindex="-1"></a>edge_entries <span class="ot">&lt;-</span> <span class="cf">function</span>(P, g1, g2, pct) {</span>
+<span id="cb4-20"><a href="#cb4-20" tabindex="-1"></a>  n <span class="ot">&lt;-</span> <span class="fu">dim</span>(P<span class="sc">$</span>A)[<span class="dv">1</span>]; i1 <span class="ot">&lt;-</span> <span class="fu">match</span>(g1, <span class="fu">dimnames</span>(P<span class="sc">$</span>A)[[<span class="dv">2</span>]]); i2 <span class="ot">&lt;-</span> <span class="fu">match</span>(g2, <span class="fu">dimnames</span>(P<span class="sc">$</span>A)[[<span class="dv">2</span>]])</span>
+<span id="cb4-21"><a href="#cb4-21" tabindex="-1"></a>  bc <span class="ot">&lt;-</span> <span class="fu">center</span>(<span class="fu">t</span>(P<span class="sc">$</span>B)); norm <span class="ot">&lt;-</span> <span class="fu">sqrt</span>(<span class="fu">colSums</span>(bc[, i1]<span class="sc">^</span><span class="dv">2</span>) <span class="sc">*</span> <span class="fu">colSums</span>(bc[, i2]<span class="sc">^</span><span class="dv">2</span>)) <span class="sc">/</span> (n <span class="sc">-</span> <span class="dv">1</span>)</span>
+<span id="cb4-22"><a href="#cb4-22" tabindex="-1"></a>  bulk.cor <span class="ot">&lt;-</span> <span class="fu">colSums</span>(bc[, i1] <span class="sc">*</span> bc[, i2]) <span class="sc">/</span> (n <span class="sc">-</span> <span class="dv">1</span>) <span class="sc">/</span> norm</span>
+<span id="cb4-23"><a href="#cb4-23" tabindex="-1"></a>  cv <span class="ot">&lt;-</span> <span class="cf">function</span>(a, b) <span class="fu">colSums</span>(a <span class="sc">*</span> b) <span class="sc">/</span> (n <span class="sc">-</span> <span class="dv">1</span>)</span>
+<span id="cb4-24"><a href="#cb4-24" tabindex="-1"></a>  pk <span class="ot">&lt;-</span> <span class="cf">function</span>(g, k) { v <span class="ot">&lt;-</span> pct[<span class="fu">cbind</span>(<span class="fu">match</span>(g, <span class="fu">rownames</span>(pct)), <span class="fu">match</span>(k, <span class="fu">colnames</span>(pct)))]; v[<span class="fu">is.na</span>(v)] <span class="ot">&lt;-</span> <span class="dv">0</span>; v }</span>
+<span id="cb4-25"><a href="#cb4-25" tabindex="-1"></a>  <span class="fu">rbindlist</span>(<span class="fu">lapply</span>(P<span class="sc">$</span>celltypes, <span class="cf">function</span>(k) <span class="fu">rbindlist</span>(<span class="fu">lapply</span>(P<span class="sc">$</span>celltypes, <span class="cf">function</span>(l) {</span>
+<span id="cb4-26"><a href="#cb4-26" tabindex="-1"></a>    A1 <span class="ot">&lt;-</span> P<span class="sc">$</span>A[, i1, k]; E1 <span class="ot">&lt;-</span> P<span class="sc">$</span>E[, i1, k]; A2 <span class="ot">&lt;-</span> P<span class="sc">$</span>A[, i2, l]; E2 <span class="ot">&lt;-</span> P<span class="sc">$</span>E[, i2, l]</span>
+<span id="cb4-27"><a href="#cb4-27" tabindex="-1"></a>    C1 <span class="ot">&lt;-</span> A1 <span class="sc">+</span> E1 <span class="sc">+</span> P<span class="sc">$</span>S[, i1, k]; C2 <span class="ot">&lt;-</span> A2 <span class="sc">+</span> E2 <span class="sc">+</span> P<span class="sc">$</span>S[, i2, l]</span>
+<span id="cb4-28"><a href="#cb4-28" tabindex="-1"></a>    <span class="fu">data.table</span>(<span class="at">pair =</span> <span class="fu">seq_along</span>(g1), <span class="at">gene.1 =</span> g1, <span class="at">gene.2 =</span> g2, <span class="at">celltype.1 =</span> k, <span class="at">celltype.2 =</span> l, <span class="at">bulk.cor =</span> bulk.cor,</span>
+<span id="cb4-29"><a href="#cb4-29" tabindex="-1"></a>               <span class="at">cor.total =</span> <span class="fu">cv</span>(C1, C2) <span class="sc">/</span> norm, <span class="at">cor.abund =</span> <span class="fu">cv</span>(A1, A2) <span class="sc">/</span> norm, <span class="at">cor.expr =</span> <span class="fu">cv</span>(E1, E2) <span class="sc">/</span> norm,</span>
+<span id="cb4-30"><a href="#cb4-30" tabindex="-1"></a>               <span class="at">z.total =</span> <span class="fu">stud</span>(C1, C2), <span class="at">z.abund =</span> <span class="fu">stud</span>(A1, A2), <span class="at">z.expr =</span> <span class="fu">stud</span>(E1, E2),</span>
+<span id="cb4-31"><a href="#cb4-31" tabindex="-1"></a>               <span class="at">pct.expressed.1 =</span> <span class="fu">pk</span>(g1, k), <span class="at">pct.expressed.2 =</span> <span class="fu">pk</span>(g2, l))</span>
+<span id="cb4-32"><a href="#cb4-32" tabindex="-1"></a>  }))))</span>
+<span id="cb4-33"><a href="#cb4-33" tabindex="-1"></a>}</span></code></pre></div>
+<p>The values are on the correlation scale: the entries of one edge sum
+to its bulk Pearson correlation, up to the deconvolution residual.
+P-values come from the normal approximation of the studentized
+statistic, with Benjamini-Hochberg adjustment within each cell type
+pair. The empirical-null recalibration is not used here, because network
+edges are preselected for strong bulk correlation and most of them carry
+a true signal.</p>
+<div class="sourceCode" id="cb5"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" tabindex="-1"></a>cid <span class="ot">&lt;-</span> <span class="fu">lapply</span>(inputs, <span class="cf">function</span>(x) {</span>
+<span id="cb5-2"><a href="#cb5-2" tabindex="-1"></a>  P <span class="ot">&lt;-</span> <span class="fu">gene_contributions</span>(x)</span>
+<span id="cb5-3"><a href="#cb5-3" tabindex="-1"></a>  net <span class="ot">&lt;-</span> x<span class="sc">$</span>net[x<span class="sc">$</span>net<span class="sc">$</span>row <span class="sc">%in%</span> <span class="fu">dimnames</span>(P<span class="sc">$</span>A)[[<span class="dv">2</span>]] <span class="sc">&amp;</span> x<span class="sc">$</span>net<span class="sc">$</span>col <span class="sc">%in%</span> <span class="fu">dimnames</span>(P<span class="sc">$</span>A)[[<span class="dv">2</span>]], ]</span>
+<span id="cb5-4"><a href="#cb5-4" tabindex="-1"></a>  D <span class="ot">&lt;-</span> <span class="fu">edge_entries</span>(P, net<span class="sc">$</span>row, net<span class="sc">$</span>col, pct)</span>
+<span id="cb5-5"><a href="#cb5-5" tabindex="-1"></a>  <span class="cf">for</span> (b <span class="cf">in</span> <span class="fu">c</span>(<span class="st">&quot;total&quot;</span>, <span class="st">&quot;abund&quot;</span>, <span class="st">&quot;expr&quot;</span>))</span>
+<span id="cb5-6"><a href="#cb5-6" tabindex="-1"></a>    D[, <span class="fu">paste0</span>(<span class="st">&quot;adj.p.&quot;</span>, b) <span class="sc">:=</span> <span class="fu">p.adjust</span>(<span class="dv">2</span> <span class="sc">*</span> <span class="fu">pnorm</span>(<span class="sc">-</span><span class="fu">abs</span>(<span class="fu">get</span>(<span class="fu">paste0</span>(<span class="st">&quot;z.&quot;</span>, b)))), <span class="st">&quot;BH&quot;</span>), by <span class="ot">=</span> .(celltype<span class="fl">.1</span>, celltype<span class="fl">.2</span>)]</span>
+<span id="cb5-7"><a href="#cb5-7" tabindex="-1"></a>  D</span>
+<span id="cb5-8"><a href="#cb5-8" tabindex="-1"></a>})</span>
+<span id="cb5-9"><a href="#cb5-9" tabindex="-1"></a><span class="fu">sapply</span>(cid, <span class="cf">function</span>(D) <span class="fu">c</span>(<span class="at">edges =</span> <span class="fu">uniqueN</span>(D<span class="sc">$</span>pair), <span class="at">entries =</span> <span class="fu">nrow</span>(D)))</span></code></pre></div>
+<p>As a check, the vectorized entries agree with
+<code>cid_pair_components()</code> for one edge:</p>
+<div class="sourceCode" id="cb6"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" tabindex="-1"></a>x <span class="ot">&lt;-</span> inputs<span class="sc">$</span>TCGA; e <span class="ot">&lt;-</span> cid<span class="sc">$</span>TCGA[pair <span class="sc">==</span> <span class="dv">1</span>]; g1 <span class="ot">&lt;-</span> e<span class="sc">$</span>gene<span class="fl">.1</span>[<span class="dv">1</span>]; g2 <span class="ot">&lt;-</span> e<span class="sc">$</span>gene<span class="fl">.2</span>[<span class="dv">1</span>]</span>
+<span id="cb6-2"><a href="#cb6-2" tabindex="-1"></a>ref.pair <span class="ot">&lt;-</span> <span class="fu">as.data.table</span>(<span class="fu">cid_pair_components</span>(g1, g2, x<span class="sc">$</span>bulk.lognorm[g1, ], x<span class="sc">$</span>bulk.lognorm[g2, ],</span>
+<span id="cb6-3"><a href="#cb6-3" tabindex="-1"></a>                                              x<span class="sc">$</span>Zarr[, g1, ], x<span class="sc">$</span>Zarr[, g2, ], <span class="at">W =</span> x<span class="sc">$</span>W.cpm))</span>
+<span id="cb6-4"><a href="#cb6-4" tabindex="-1"></a>m <span class="ot">&lt;-</span> <span class="fu">merge</span>(e, ref.pair, <span class="at">by =</span> <span class="fu">c</span>(<span class="st">&quot;celltype.1&quot;</span>, <span class="st">&quot;celltype.2&quot;</span>))</span>
+<span id="cb6-5"><a href="#cb6-5" tabindex="-1"></a><span class="fu">c</span>(<span class="at">max.abs.diff.cor.expr =</span> <span class="fu">max</span>(<span class="fu">abs</span>(m<span class="sc">$</span>cor.expr.x <span class="sc">-</span> m<span class="sc">$</span>cor.expr.y)), <span class="at">max.abs.diff.cor.abund =</span> <span class="fu">max</span>(<span class="fu">abs</span>(m<span class="sc">$</span>cor.abund.x <span class="sc">-</span> m<span class="sc">$</span>cor.abund.y)))</span></code></pre></div>
+<p>One edge, by cell type pair (rows: cell type of the first gene;
+values: total entry):</p>
+<div class="sourceCode" id="cb7"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">xtabs</span>(cor.total <span class="sc">~</span> celltype<span class="fl">.1</span> <span class="sc">+</span> celltype<span class="fl">.2</span>, e), <span class="dv">3</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" tabindex="-1"></a><span class="fu">c</span>(<span class="at">sum.of.entries =</span> <span class="fu">sum</span>(e<span class="sc">$</span>cor.total), <span class="at">bulk.correlation =</span> e<span class="sc">$</span>bulk.cor[<span class="dv">1</span>])</span></code></pre></div>
+</div>
+<div id="tumor-cell-networks" class="section level2">
+<h2>4. Tumor cell networks</h2>
+<p>An edge enters a tumor cell network when its tumor × tumor entry is
+significant (FDR &lt; 0.05), positive (ρ ≥ 0.01) and both genes are
+expressed in at least 5% of reference tumor cells. We build one network
+per block, and a network of <strong>tumor-dominant edges</strong>: edges
+whose largest entry over all cell type pairs is tumor × tumor and
+carries at least half of the bulk correlation.</p>
+<div class="sourceCode" id="cb8"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" tabindex="-1"></a>k <span class="ot">&lt;-</span> <span class="st">&quot;Tumor cells&quot;</span>; min.rho <span class="ot">&lt;-</span> <span class="fl">0.01</span>; min.pct <span class="ot">&lt;-</span> <span class="dv">5</span></span>
+<span id="cb8-2"><a href="#cb8-2" tabindex="-1"></a>cid_network <span class="ot">&lt;-</span> <span class="cf">function</span>(D, block) {</span>
+<span id="cb8-3"><a href="#cb8-3" tabindex="-1"></a>  d <span class="ot">&lt;-</span> D[celltype<span class="fl">.1</span> <span class="sc">==</span> k <span class="sc">&amp;</span> celltype<span class="fl">.2</span> <span class="sc">==</span> k <span class="sc">&amp;</span> pct.expressed<span class="fl">.1</span> <span class="sc">&gt;=</span> min.pct <span class="sc">&amp;</span> pct.expressed<span class="fl">.2</span> <span class="sc">&gt;=</span> min.pct <span class="sc">&amp;</span></span>
+<span id="cb8-4"><a href="#cb8-4" tabindex="-1"></a>         <span class="fu">get</span>(<span class="fu">paste0</span>(<span class="st">&quot;adj.p.&quot;</span>, block)) <span class="sc">&lt;</span> <span class="fl">0.05</span> <span class="sc">&amp;</span> <span class="fu">get</span>(<span class="fu">paste0</span>(<span class="st">&quot;cor.&quot;</span>, block)) <span class="sc">&gt;=</span> min.rho]</span>
+<span id="cb8-5"><a href="#cb8-5" tabindex="-1"></a>  <span class="fu">data.frame</span>(<span class="at">row =</span> d<span class="sc">$</span>gene<span class="fl">.1</span>, <span class="at">col =</span> d<span class="sc">$</span>gene<span class="fl">.2</span>, <span class="at">weight =</span> d[[<span class="fu">paste0</span>(<span class="st">&quot;cor.&quot;</span>, block)]])</span>
+<span id="cb8-6"><a href="#cb8-6" tabindex="-1"></a>}</span>
+<span id="cb8-7"><a href="#cb8-7" tabindex="-1"></a>dominant_network <span class="ot">&lt;-</span> <span class="cf">function</span>(D) {</span>
+<span id="cb8-8"><a href="#cb8-8" tabindex="-1"></a>  d <span class="ot">&lt;-</span> D[D[, .I[<span class="fu">which.max</span>(cor.total)], by <span class="ot">=</span> pair]<span class="sc">$</span>V1]</span>
+<span id="cb8-9"><a href="#cb8-9" tabindex="-1"></a>  d <span class="ot">&lt;-</span> d[celltype<span class="fl">.1</span> <span class="sc">==</span> k <span class="sc">&amp;</span> celltype<span class="fl">.2</span> <span class="sc">==</span> k <span class="sc">&amp;</span> pct.expressed<span class="fl">.1</span> <span class="sc">&gt;=</span> min.pct <span class="sc">&amp;</span> pct.expressed<span class="fl">.2</span> <span class="sc">&gt;=</span> min.pct <span class="sc">&amp;</span></span>
+<span id="cb8-10"><a href="#cb8-10" tabindex="-1"></a>         cor.total <span class="sc">&gt;=</span> <span class="fl">0.5</span> <span class="sc">*</span> bulk.cor <span class="sc">&amp;</span> bulk.cor <span class="sc">&gt;</span> <span class="dv">0</span>]</span>
+<span id="cb8-11"><a href="#cb8-11" tabindex="-1"></a>  <span class="fu">data.frame</span>(<span class="at">row =</span> d<span class="sc">$</span>gene<span class="fl">.1</span>, <span class="at">col =</span> d<span class="sc">$</span>gene<span class="fl">.2</span>, <span class="at">weight =</span> d<span class="sc">$</span>cor.total)</span>
+<span id="cb8-12"><a href="#cb8-12" tabindex="-1"></a>}</span>
+<span id="cb8-13"><a href="#cb8-13" tabindex="-1"></a>networks <span class="ot">&lt;-</span> <span class="fu">lapply</span>(<span class="fu">setNames</span>(<span class="fu">names</span>(cohorts), <span class="fu">names</span>(cohorts)), <span class="cf">function</span>(co) {</span>
+<span id="cb8-14"><a href="#cb8-14" tabindex="-1"></a>  bulk <span class="ot">&lt;-</span> inputs[[co]]<span class="sc">$</span>net[, <span class="fu">c</span>(<span class="st">&quot;row&quot;</span>, <span class="st">&quot;col&quot;</span>, <span class="st">&quot;weight&quot;</span>)]</span>
+<span id="cb8-15"><a href="#cb8-15" tabindex="-1"></a>  f <span class="ot">&lt;-</span> <span class="fu">file.path</span>(data.dir, <span class="fu">sprintf</span>(<span class="st">&quot;megena_network_tumor_specific.%s.txt&quot;</span>, co))</span>
+<span id="cb8-16"><a href="#cb8-16" tabindex="-1"></a>  n <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="at">Bulk =</span> bulk,</span>
+<span id="cb8-17"><a href="#cb8-17" tabindex="-1"></a>            <span class="st">`</span><span class="at">Tumor specific</span><span class="st">`</span> <span class="ot">=</span> <span class="cf">if</span> (<span class="fu">file.exists</span>(f)) <span class="fu">read.delim</span>(f)[, <span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>],</span>
+<span id="cb8-18"><a href="#cb8-18" tabindex="-1"></a>            <span class="st">`</span><span class="at">CID tumor (total)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">cid_network</span>(cid[[co]], <span class="st">&quot;total&quot;</span>),</span>
+<span id="cb8-19"><a href="#cb8-19" tabindex="-1"></a>            <span class="st">`</span><span class="at">CID tumor (co-regulation)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">cid_network</span>(cid[[co]], <span class="st">&quot;expr&quot;</span>),</span>
+<span id="cb8-20"><a href="#cb8-20" tabindex="-1"></a>            <span class="st">`</span><span class="at">CID tumor (abundance)</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">cid_network</span>(cid[[co]], <span class="st">&quot;abund&quot;</span>),</span>
+<span id="cb8-21"><a href="#cb8-21" tabindex="-1"></a>            <span class="st">`</span><span class="at">CID tumor-dominant edges</span><span class="st">`</span> <span class="ot">=</span> <span class="fu">dominant_network</span>(cid[[co]]))</span>
+<span id="cb8-22"><a href="#cb8-22" tabindex="-1"></a>  n[<span class="sc">!</span><span class="fu">sapply</span>(n, is.null)]</span>
+<span id="cb8-23"><a href="#cb8-23" tabindex="-1"></a>})</span>
+<span id="cb8-24"><a href="#cb8-24" tabindex="-1"></a>sizes <span class="ot">&lt;-</span> <span class="fu">rbindlist</span>(<span class="fu">lapply</span>(<span class="fu">names</span>(cohorts), <span class="cf">function</span>(co) <span class="fu">rbindlist</span>(<span class="fu">lapply</span>(<span class="fu">names</span>(networks[[co]]), <span class="cf">function</span>(n) {</span>
+<span id="cb8-25"><a href="#cb8-25" tabindex="-1"></a>  e <span class="ot">&lt;-</span> networks[[co]][[n]]; <span class="fu">data.table</span>(<span class="at">cohort =</span> cohorts[[co]], <span class="at">network =</span> n, <span class="at">edges =</span> <span class="fu">nrow</span>(e), <span class="at">genes =</span> <span class="fu">length</span>(<span class="fu">union</span>(e<span class="sc">$</span>row, e<span class="sc">$</span>col))) }))))</span>
+<span id="cb8-26"><a href="#cb8-26" tabindex="-1"></a><span class="fu">dcast</span>(sizes, network <span class="sc">~</span> cohort, <span class="at">value.var =</span> <span class="st">&quot;edges&quot;</span>)</span></code></pre></div>
+<p>About half of the bulk edges are retained in the tumor cell
+networks.</p>
+<div class="sourceCode" id="cb9"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" tabindex="-1"></a>expected <span class="ot">&lt;-</span> <span class="fu">fread</span>(<span class="fu">file.path</span>(expected.dir, <span class="st">&quot;network_sizes.csv&quot;</span>))</span>
+<span id="cb9-2"><a href="#cb9-2" tabindex="-1"></a>m <span class="ot">&lt;-</span> <span class="fu">merge</span>(sizes, expected, <span class="at">by =</span> <span class="fu">c</span>(<span class="st">&quot;cohort&quot;</span>, <span class="st">&quot;network&quot;</span>), <span class="at">suffixes =</span> <span class="fu">c</span>(<span class="st">&quot;&quot;</span>, <span class="st">&quot;.manuscript&quot;</span>))</span>
+<span id="cb9-3"><a href="#cb9-3" tabindex="-1"></a><span class="fu">all</span>(m<span class="sc">$</span>edges <span class="sc">==</span> m<span class="sc">$</span>edges.manuscript <span class="sc">&amp;</span> m<span class="sc">$</span>genes <span class="sc">==</span> m<span class="sc">$</span>genes.manuscript)   <span class="co"># same networks as in the manuscript</span></span></code></pre></div>
+<table>
+<caption>Network sizes in the manuscript (stored results).</caption>
+<thead>
+<tr class="header">
+<th align="left">cohort</th>
+<th align="left">network</th>
+<th align="right">edges</th>
+<th align="right">genes</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">Kunz et al. 2019</td>
+<td align="left">Bulk</td>
+<td align="right">50118</td>
+<td align="right">18512</td>
+</tr>
+<tr class="even">
+<td align="left">Kunz et al. 2019</td>
+<td align="left">Tumor specific</td>
+<td align="right">50253</td>
+<td align="right">18602</td>
+</tr>
+<tr class="odd">
+<td align="left">Kunz et al. 2019</td>
+<td align="left">CID tumor (total)</td>
+<td align="right">22384</td>
+<td align="right">9761</td>
+</tr>
+<tr class="even">
+<td align="left">Kunz et al. 2019</td>
+<td align="left">CID tumor (co-regulation)</td>
+<td align="right">21158</td>
+<td align="right">9482</td>
+</tr>
+<tr class="odd">
+<td align="left">Kunz et al. 2019</td>
+<td align="left">CID tumor (abundance)</td>
+<td align="right">24611</td>
+<td align="right">10245</td>
+</tr>
+<tr class="even">
+<td align="left">Kunz et al. 2019</td>
+<td align="left">CID tumor-dominant edges</td>
+<td align="right">18975</td>
+<td align="right">8314</td>
+</tr>
+<tr class="odd">
+<td align="left">Badal et al. 2017</td>
+<td align="left">Bulk</td>
+<td align="right">49829</td>
+<td align="right">18425</td>
+</tr>
+<tr class="even">
+<td align="left">Badal et al. 2017</td>
+<td align="left">Tumor specific</td>
+<td align="right">42720</td>
+<td align="right">15802</td>
+</tr>
+<tr class="odd">
+<td align="left">Badal et al. 2017</td>
+<td align="left">CID tumor (total)</td>
+<td align="right">23172</td>
+<td align="right">9788</td>
+</tr>
+<tr class="even">
+<td align="left">Badal et al. 2017</td>
+<td align="left">CID tumor (co-regulation)</td>
+<td align="right">19436</td>
+<td align="right">9076</td>
+</tr>
+<tr class="odd">
+<td align="left">Badal et al. 2017</td>
+<td align="left">CID tumor (abundance)</td>
+<td align="right">24817</td>
+<td align="right">10174</td>
+</tr>
+<tr class="even">
+<td align="left">Badal et al. 2017</td>
+<td align="left">CID tumor-dominant edges</td>
+<td align="right">13702</td>
+<td align="right">6522</td>
+</tr>
+<tr class="odd">
+<td align="left">TCGA</td>
+<td align="left">Bulk</td>
+<td align="right">50061</td>
+<td align="right">18525</td>
+</tr>
+<tr class="even">
+<td align="left">TCGA</td>
+<td align="left">Tumor specific</td>
+<td align="right">50015</td>
+<td align="right">18518</td>
+</tr>
+<tr class="odd">
+<td align="left">TCGA</td>
+<td align="left">CID tumor (total)</td>
+<td align="right">25474</td>
+<td align="right">9878</td>
+</tr>
+<tr class="even">
+<td align="left">TCGA</td>
+<td align="left">CID tumor (co-regulation)</td>
+<td align="right">25245</td>
+<td align="right">9860</td>
+</tr>
+<tr class="odd">
+<td align="left">TCGA</td>
+<td align="left">CID tumor (abundance)</td>
+<td align="right">26547</td>
+<td align="right">10066</td>
+</tr>
+<tr class="even">
+<td align="left">TCGA</td>
+<td align="left">CID tumor-dominant edges</td>
+<td align="right">19151</td>
+<td align="right">8258</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="depmap-node-strength-against-gene-dependency" class="section level2">
+<h2>5. DepMap: node strength against gene dependency</h2>
+<p>For each network and each of the 75 skin cancer cell lines, we
+compute the Spearman correlation between node strength (sum of edge
+weights; zero for genes without an edge) and the CRISPR gene effect,
+over the genes of the bulk network that were screened. A more negative
+gene effect means a stronger dependency, so a <strong>negative</strong>
+correlation means that hubs are dependencies.</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" tabindex="-1"></a>dep <span class="ot">&lt;-</span> <span class="fu">fread</span>(<span class="fu">file.path</span>(data.dir, <span class="st">&quot;depmap_25Q3_CRISPRGeneEffect_skin.csv.gz&quot;</span>))</span>
+<span id="cb10-2"><a href="#cb10-2" tabindex="-1"></a>gene.effect <span class="ot">&lt;-</span> <span class="fu">t</span>(<span class="fu">as.matrix</span>(dep[, <span class="sc">-</span><span class="dv">1</span>])); <span class="fu">colnames</span>(gene.effect) <span class="ot">&lt;-</span> dep[[<span class="dv">1</span>]]</span>
+<span id="cb10-3"><a href="#cb10-3" tabindex="-1"></a><span class="fu">rownames</span>(gene.effect) <span class="ot">&lt;-</span> <span class="fu">sub</span>(<span class="st">&quot; </span><span class="sc">\\</span><span class="st">(.*$&quot;</span>, <span class="st">&quot;&quot;</span>, <span class="fu">rownames</span>(gene.effect))      <span class="co"># &quot;A1BG (1)&quot; -&gt; &quot;A1BG&quot;</span></span>
+<span id="cb10-4"><a href="#cb10-4" tabindex="-1"></a><span class="fu">dim</span>(gene.effect)                                                        <span class="co"># genes x cell lines</span></span>
+<span id="cb10-5"><a href="#cb10-5" tabindex="-1"></a></span>
+<span id="cb10-6"><a href="#cb10-6" tabindex="-1"></a>depmap <span class="ot">&lt;-</span> <span class="fu">rbindlist</span>(<span class="fu">lapply</span>(<span class="fu">names</span>(cohorts), <span class="cf">function</span>(co) {</span>
+<span id="cb10-7"><a href="#cb10-7" tabindex="-1"></a>  bg <span class="ot">&lt;-</span> <span class="fu">intersect</span>(<span class="fu">V</span>(<span class="fu">graph_from_data_frame</span>(networks[[co]]<span class="sc">$</span>Bulk, <span class="at">directed =</span> <span class="cn">FALSE</span>))<span class="sc">$</span>name, <span class="fu">rownames</span>(gene.effect))</span>
+<span id="cb10-8"><a href="#cb10-8" tabindex="-1"></a>  <span class="fu">rbindlist</span>(<span class="fu">lapply</span>(<span class="fu">names</span>(networks[[co]]), <span class="cf">function</span>(n) {</span>
+<span id="cb10-9"><a href="#cb10-9" tabindex="-1"></a>    s <span class="ot">&lt;-</span> <span class="fu">strength</span>(<span class="fu">graph_from_data_frame</span>(networks[[co]][[n]], <span class="at">directed =</span> <span class="cn">FALSE</span>))[bg]; s[<span class="fu">is.na</span>(s)] <span class="ot">&lt;-</span> <span class="dv">0</span></span>
+<span id="cb10-10"><a href="#cb10-10" tabindex="-1"></a>    r <span class="ot">&lt;-</span> <span class="fu">t</span>(<span class="fu">apply</span>(gene.effect[bg, ], <span class="dv">2</span>, <span class="cf">function</span>(v) {</span>
+<span id="cb10-11"><a href="#cb10-11" tabindex="-1"></a>      t <span class="ot">&lt;-</span> <span class="fu">suppressWarnings</span>(<span class="fu">cor.test</span>(v, s, <span class="at">method =</span> <span class="st">&quot;spearman&quot;</span>, <span class="at">exact =</span> <span class="cn">FALSE</span>)); <span class="fu">c</span>(<span class="at">rho =</span> <span class="fu">unname</span>(t<span class="sc">$</span>estimate), <span class="at">p =</span> t<span class="sc">$</span>p.value) }))</span>
+<span id="cb10-12"><a href="#cb10-12" tabindex="-1"></a>    <span class="fu">data.table</span>(<span class="at">cohort =</span> cohorts[[co]], <span class="at">network =</span> n, <span class="at">cell.line =</span> <span class="fu">rownames</span>(r), <span class="at">rho =</span> r[, <span class="st">&quot;rho&quot;</span>], <span class="at">p =</span> r[, <span class="st">&quot;p&quot;</span>])</span>
+<span id="cb10-13"><a href="#cb10-13" tabindex="-1"></a>  }))</span>
+<span id="cb10-14"><a href="#cb10-14" tabindex="-1"></a>}))</span>
+<span id="cb10-15"><a href="#cb10-15" tabindex="-1"></a>depmap[, fdr <span class="sc">:=</span> <span class="fu">p.adjust</span>(p, <span class="st">&quot;BH&quot;</span>), by <span class="ot">=</span> .(cohort, network)]</span>
+<span id="cb10-16"><a href="#cb10-16" tabindex="-1"></a>depmap.summary <span class="ot">&lt;-</span> depmap[, .(<span class="at">median.rho =</span> <span class="fu">median</span>(rho), <span class="at">lines.negative.FDR05 =</span> <span class="fu">sum</span>(fdr <span class="sc">&lt;</span> <span class="fl">0.05</span> <span class="sc">&amp;</span> rho <span class="sc">&lt;</span> <span class="dv">0</span>), <span class="at">lines =</span> .N), by <span class="ot">=</span> .(cohort, network)]</span>
+<span id="cb10-17"><a href="#cb10-17" tabindex="-1"></a><span class="fu">dcast</span>(depmap.summary, network <span class="sc">~</span> cohort, <span class="at">value.var =</span> <span class="st">&quot;median.rho&quot;</span>)[, <span class="fu">lapply</span>(.SD, <span class="cf">function</span>(v) <span class="cf">if</span> (<span class="fu">is.numeric</span>(v)) <span class="fu">round</span>(v, <span class="dv">3</span>) <span class="cf">else</span> v)]</span></code></pre></div>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" tabindex="-1"></a>lev <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;Bulk&quot;</span>, <span class="st">&quot;Tumor specific&quot;</span>, <span class="st">&quot;CID tumor (total)&quot;</span>, <span class="st">&quot;CID tumor (co-regulation)&quot;</span>,</span>
+<span id="cb11-2"><a href="#cb11-2" tabindex="-1"></a>         <span class="st">&quot;CID tumor (abundance)&quot;</span>, <span class="st">&quot;CID tumor-dominant edges&quot;</span>)</span>
+<span id="cb11-3"><a href="#cb11-3" tabindex="-1"></a>depmap[, <span class="st">`</span><span class="at">:=</span><span class="st">`</span>(<span class="at">network =</span> <span class="fu">factor</span>(network, <span class="fu">rev</span>(lev)), <span class="at">cohort =</span> <span class="fu">factor</span>(cohort, cohorts))]</span>
+<span id="cb11-4"><a href="#cb11-4" tabindex="-1"></a><span class="fu">ggplot</span>(depmap, <span class="fu">aes</span>(network, rho)) <span class="sc">+</span> <span class="fu">geom_hline</span>(<span class="at">yintercept =</span> <span class="dv">0</span>, <span class="at">colour =</span> <span class="st">&quot;grey70&quot;</span>) <span class="sc">+</span></span>
+<span id="cb11-5"><a href="#cb11-5" tabindex="-1"></a>  <span class="fu">geom_boxplot</span>(<span class="at">outlier.size =</span> <span class="fl">0.4</span>, <span class="at">width =</span> <span class="fl">0.6</span>, <span class="at">fill =</span> <span class="st">&quot;#c9dcf2&quot;</span>) <span class="sc">+</span> <span class="fu">coord_flip</span>() <span class="sc">+</span> <span class="fu">facet_grid</span>(cohort <span class="sc">~</span> .) <span class="sc">+</span></span>
+<span id="cb11-6"><a href="#cb11-6" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">&quot;Spearman correlation of node strength with gene effect&quot;</span>) <span class="sc">+</span> <span class="fu">theme_classic</span>(<span class="at">base_size =</span> <span class="dv">10</span>)</span></code></pre></div>
+<p>In every cohort, node strength in the CID tumor cell networks is 1.3
+to 2.3 times as strongly associated with dependency as in the bulk
+network, and more strongly than in the network built on tumor-specific
+expression.</p>
+<div class="sourceCode" id="cb12"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" tabindex="-1"></a>expected <span class="ot">&lt;-</span> <span class="fu">fread</span>(<span class="fu">file.path</span>(expected.dir, <span class="st">&quot;depmap_summary.csv&quot;</span>))</span>
+<span id="cb12-2"><a href="#cb12-2" tabindex="-1"></a>m <span class="ot">&lt;-</span> <span class="fu">merge</span>(depmap.summary, expected, <span class="at">by =</span> <span class="fu">c</span>(<span class="st">&quot;cohort&quot;</span>, <span class="st">&quot;network&quot;</span>), <span class="at">suffixes =</span> <span class="fu">c</span>(<span class="st">&quot;&quot;</span>, <span class="st">&quot;.manuscript&quot;</span>))</span>
+<span id="cb12-3"><a href="#cb12-3" tabindex="-1"></a><span class="fu">max</span>(<span class="fu">abs</span>(m<span class="sc">$</span>median.rho <span class="sc">-</span> m<span class="sc">$</span>median.rho.manuscript))                        <span class="co"># difference from the manuscript</span></span></code></pre></div>
+<table style="width:100%;">
+<caption>DepMap association in the manuscript (stored
+results).</caption>
+<colgroup>
+<col width="24%" />
+<col width="35%" />
+<col width="15%" />
+<col width="13%" />
+<col width="10%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">cohort</th>
+<th align="left">network</th>
+<th align="right">median.rho</th>
+<th align="right">n.neg.sig</th>
+<th align="right">n.lines</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">Kunz et al. 2019</td>
+<td align="left">Bulk</td>
+<td align="right">-0.125</td>
+<td align="right">75</td>
+<td align="right">75</td>
+</tr>
+<tr class="even">
+<td align="left">Kunz et al. 2019</td>
+<td align="left">Tumor specific</td>
+<td align="right">-0.146</td>
+<td align="right">75</td>
+<td align="right">75</td>
+</tr>
+<tr class="odd">
+<td align="left">Kunz et al. 2019</td>
+<td align="left">CID tumor (total)</td>
+<td align="right">-0.269</td>
+<td align="right">75</td>
+<td align="right">75</td>
+</tr>
+<tr class="even">
+<td align="left">Kunz et al. 2019</td>
+<td align="left">CID tumor (co-regulation)</td>
+<td align="right">-0.241</td>
+<td align="right">75</td>
+<td align="right">75</td>
+</tr>
+<tr class="odd">
+<td align="left">Kunz et al. 2019</td>
+<td align="left">CID tumor (abundance)</td>
+<td align="right">-0.268</td>
+<td align="right">75</td>
+<td align="right">75</td>
+</tr>
+<tr class="even">
+<td align="left">Kunz et al. 2019</td>
+<td align="left">CID tumor-dominant edges</td>
+<td align="right">-0.264</td>
+<td align="right">75</td>
+<td align="right">75</td>
+</tr>
+<tr class="odd">
+<td align="left">Badal et al. 2017</td>
+<td align="left">Bulk</td>
+<td align="right">-0.123</td>
+<td align="right">75</td>
+<td align="right">75</td>
+</tr>
+<tr class="even">
+<td align="left">Badal et al. 2017</td>
+<td align="left">Tumor specific</td>
+<td align="right">-0.152</td>
+<td align="right">75</td>
+<td align="right">75</td>
+</tr>
+<tr class="odd">
+<td align="left">Badal et al. 2017</td>
+<td align="left">CID tumor (total)</td>
+<td align="right">-0.278</td>
+<td align="right">75</td>
+<td align="right">75</td>
+</tr>
+<tr class="even">
+<td align="left">Badal et al. 2017</td>
+<td align="left">CID tumor (co-regulation)</td>
+<td align="right">-0.242</td>
+<td align="right">75</td>
+<td align="right">75</td>
+</tr>
+<tr class="odd">
+<td align="left">Badal et al. 2017</td>
+<td align="left">CID tumor (abundance)</td>
+<td align="right">-0.276</td>
+<td align="right">75</td>
+<td align="right">75</td>
+</tr>
+<tr class="even">
+<td align="left">Badal et al. 2017</td>
+<td align="left">CID tumor-dominant edges</td>
+<td align="right">-0.265</td>
+<td align="right">75</td>
+<td align="right">75</td>
+</tr>
+<tr class="odd">
+<td align="left">TCGA</td>
+<td align="left">Bulk</td>
+<td align="right">-0.163</td>
+<td align="right">75</td>
+<td align="right">75</td>
+</tr>
+<tr class="even">
+<td align="left">TCGA</td>
+<td align="left">Tumor specific</td>
+<td align="right">-0.185</td>
+<td align="right">75</td>
+<td align="right">75</td>
+</tr>
+<tr class="odd">
+<td align="left">TCGA</td>
+<td align="left">CID tumor (total)</td>
+<td align="right">-0.257</td>
+<td align="right">75</td>
+<td align="right">75</td>
+</tr>
+<tr class="even">
+<td align="left">TCGA</td>
+<td align="left">CID tumor (co-regulation)</td>
+<td align="right">-0.234</td>
+<td align="right">75</td>
+<td align="right">75</td>
+</tr>
+<tr class="odd">
+<td align="left">TCGA</td>
+<td align="left">CID tumor (abundance)</td>
+<td align="right">-0.285</td>
+<td align="right">75</td>
+<td align="right">75</td>
+</tr>
+<tr class="even">
+<td align="left">TCGA</td>
+<td align="left">CID tumor-dominant edges</td>
+<td align="right">-0.217</td>
+<td align="right">75</td>
+<td align="right">75</td>
+</tr>
+</tbody>
+</table>
+</div>
+<div id="lincs-shrna-signatures-in-network-neighborhoods" class="section level2">
+<h2>6. LINCS: shRNA signatures in network neighborhoods</h2>
+<p>For each shRNA knockdown in A375 cells, the up- and down-regulated
+genes (fold change ≥ 1.2, FDR &lt; 0.05; at least 5 genes) are tested
+for enrichment in the 5-step network neighborhood of the knocked-down
+gene, by a one-sided hypergeometric test against the genes of all
+networks of the cohort.</p>
+<p>The signature file holds one gene set per line: the set name, then
+the genes, separated by tabs. Set names have the form
+<code>sh.&lt;GENE&gt;.fc1.2fdr0.05.up</code> or <code>.dn</code>. The
+bundle holds the sets at this threshold only.</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" tabindex="-1"></a>read_gene_sets <span class="ot">&lt;-</span> <span class="cf">function</span>(file) {</span>
+<span id="cb13-2"><a href="#cb13-2" tabindex="-1"></a>  x <span class="ot">&lt;-</span> <span class="fu">strsplit</span>(<span class="fu">readLines</span>(file), <span class="st">&quot;</span><span class="sc">\t</span><span class="st">&quot;</span>); x <span class="ot">&lt;-</span> x[<span class="fu">lengths</span>(x) <span class="sc">&gt;</span> <span class="dv">1</span>]</span>
+<span id="cb13-3"><a href="#cb13-3" tabindex="-1"></a>  <span class="fu">setNames</span>(<span class="fu">lapply</span>(x, <span class="cf">function</span>(v) <span class="fu">unique</span>(v[<span class="sc">-</span><span class="dv">1</span>][<span class="fu">nzchar</span>(v[<span class="sc">-</span><span class="dv">1</span>])])), <span class="fu">sapply</span>(x, <span class="st">`</span><span class="at">[</span><span class="st">`</span>, <span class="dv">1</span>))</span>
+<span id="cb13-4"><a href="#cb13-4" tabindex="-1"></a>}</span>
+<span id="cb13-5"><a href="#cb13-5" tabindex="-1"></a>sig <span class="ot">&lt;-</span> <span class="fu">read_gene_sets</span>(lincs.file)</span>
+<span id="cb13-6"><a href="#cb13-6" tabindex="-1"></a>sig <span class="ot">&lt;-</span> sig[<span class="fu">grepl</span>(<span class="st">&quot;fc1.2fdr0.05&quot;</span>, <span class="fu">names</span>(sig)) <span class="sc">&amp;</span> <span class="fu">lengths</span>(sig) <span class="sc">&gt;=</span> <span class="dv">5</span>]</span>
+<span id="cb13-7"><a href="#cb13-7" tabindex="-1"></a>sig.info <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">signature =</span> <span class="fu">names</span>(sig),</span>
+<span id="cb13-8"><a href="#cb13-8" tabindex="-1"></a>                       <span class="at">target =</span> <span class="fu">gsub</span>(<span class="st">&quot;</span><span class="sc">\\</span><span class="st">.(.*)$&quot;</span>, <span class="st">&quot;&quot;</span>, <span class="fu">gsub</span>(<span class="st">&quot;^sh</span><span class="sc">\\</span><span class="st">.&quot;</span>, <span class="st">&quot;&quot;</span>, <span class="fu">names</span>(sig))),</span>
+<span id="cb13-9"><a href="#cb13-9" tabindex="-1"></a>                       <span class="at">direction =</span> <span class="fu">c</span>(<span class="at">up =</span> <span class="st">&quot;UP&quot;</span>, <span class="at">dn =</span> <span class="st">&quot;DN&quot;</span>)[<span class="fu">gsub</span>(<span class="st">&quot;^(.*)fc1.2fdr0.05</span><span class="sc">\\</span><span class="st">.&quot;</span>, <span class="st">&quot;&quot;</span>, <span class="fu">names</span>(sig))])</span>
+<span id="cb13-10"><a href="#cb13-10" tabindex="-1"></a></span>
+<span id="cb13-11"><a href="#cb13-11" tabindex="-1"></a>fet <span class="ot">&lt;-</span> <span class="cf">function</span>(a, b, bg) { a <span class="ot">&lt;-</span> <span class="fu">intersect</span>(a, bg); b <span class="ot">&lt;-</span> <span class="fu">intersect</span>(b, bg); x <span class="ot">&lt;-</span> <span class="fu">length</span>(<span class="fu">intersect</span>(a, b))</span>
+<span id="cb13-12"><a href="#cb13-12" tabindex="-1"></a>  <span class="fu">c</span>(<span class="at">overlap =</span> x, <span class="at">p =</span> <span class="fu">phyper</span>(x <span class="sc">-</span> <span class="dv">1</span>, <span class="fu">length</span>(b), <span class="fu">length</span>(bg) <span class="sc">-</span> <span class="fu">length</span>(b), <span class="fu">length</span>(a), <span class="at">lower.tail =</span> <span class="cn">FALSE</span>)) }</span>
+<span id="cb13-13"><a href="#cb13-13" tabindex="-1"></a>use <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">&quot;Bulk&quot;</span>, <span class="st">&quot;Tumor specific&quot;</span>, <span class="st">&quot;CID tumor (total)&quot;</span>, <span class="st">&quot;CID tumor (co-regulation)&quot;</span>, <span class="st">&quot;CID tumor-dominant edges&quot;</span>)</span>
+<span id="cb13-14"><a href="#cb13-14" tabindex="-1"></a>lincs <span class="ot">&lt;-</span> <span class="fu">rbindlist</span>(<span class="fu">lapply</span>(<span class="fu">names</span>(cohorts), <span class="cf">function</span>(co) {</span>
+<span id="cb13-15"><a href="#cb13-15" tabindex="-1"></a>  nets <span class="ot">&lt;-</span> networks[[co]][<span class="fu">intersect</span>(use, <span class="fu">names</span>(networks[[co]]))]</span>
+<span id="cb13-16"><a href="#cb13-16" tabindex="-1"></a>  bg <span class="ot">&lt;-</span> <span class="fu">Reduce</span>(union, <span class="fu">lapply</span>(nets, <span class="cf">function</span>(e) <span class="fu">union</span>(e<span class="sc">$</span>row, e<span class="sc">$</span>col)))</span>
+<span id="cb13-17"><a href="#cb13-17" tabindex="-1"></a>  <span class="fu">rbindlist</span>(<span class="fu">lapply</span>(<span class="fu">names</span>(nets), <span class="cf">function</span>(n) {</span>
+<span id="cb13-18"><a href="#cb13-18" tabindex="-1"></a>    g <span class="ot">&lt;-</span> <span class="fu">graph_from_data_frame</span>(nets[[n]], <span class="at">directed =</span> <span class="cn">FALSE</span>); src <span class="ot">&lt;-</span> <span class="fu">intersect</span>(sig.info<span class="sc">$</span>target, <span class="fu">V</span>(g)<span class="sc">$</span>name)</span>
+<span id="cb13-19"><a href="#cb13-19" tabindex="-1"></a>    nb <span class="ot">&lt;-</span> <span class="fu">setNames</span>(<span class="fu">lapply</span>(<span class="fu">ego</span>(g, <span class="at">order =</span> <span class="dv">5</span>, <span class="at">nodes =</span> src), names), src)</span>
+<span id="cb13-20"><a href="#cb13-20" tabindex="-1"></a>    s <span class="ot">&lt;-</span> sig.info[sig.info<span class="sc">$</span>target <span class="sc">%in%</span> src, ]</span>
+<span id="cb13-21"><a href="#cb13-21" tabindex="-1"></a>    r <span class="ot">&lt;-</span> <span class="fu">t</span>(<span class="fu">mapply</span>(<span class="cf">function</span>(sg, tg) <span class="fu">fet</span>(sig[[sg]], nb[[tg]], bg), s<span class="sc">$</span>signature, s<span class="sc">$</span>target))</span>
+<span id="cb13-22"><a href="#cb13-22" tabindex="-1"></a>    <span class="fu">data.table</span>(<span class="at">cohort =</span> cohorts[[co]], <span class="at">network =</span> n, s, <span class="at">neighborhood =</span> <span class="fu">lengths</span>(nb)[s<span class="sc">$</span>target], r)[, fdr <span class="sc">:=</span> <span class="fu">p.adjust</span>(p, <span class="st">&quot;BH&quot;</span>)]</span>
+<span id="cb13-23"><a href="#cb13-23" tabindex="-1"></a>  }))</span>
+<span id="cb13-24"><a href="#cb13-24" tabindex="-1"></a>}))</span>
+<span id="cb13-25"><a href="#cb13-25" tabindex="-1"></a>lincs.summary <span class="ot">&lt;-</span> lincs[, .(<span class="at">signatures =</span> .N, <span class="at">enriched =</span> <span class="fu">sum</span>(fdr <span class="sc">&lt;</span> <span class="fl">0.05</span>), <span class="at">pct.enriched =</span> <span class="fu">round</span>(<span class="dv">100</span> <span class="sc">*</span> <span class="fu">mean</span>(fdr <span class="sc">&lt;</span> <span class="fl">0.05</span>), <span class="dv">1</span>),</span>
+<span id="cb13-26"><a href="#cb13-26" tabindex="-1"></a>                           <span class="at">median.neighborhood =</span> <span class="fu">as.numeric</span>(<span class="fu">median</span>(neighborhood))), by <span class="ot">=</span> .(cohort, network, direction)]</span>
+<span id="cb13-27"><a href="#cb13-27" tabindex="-1"></a><span class="fu">dcast</span>(lincs.summary, network <span class="sc">+</span> direction <span class="sc">~</span> cohort, <span class="at">value.var =</span> <span class="st">&quot;pct.enriched&quot;</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb14"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" tabindex="-1"></a>lincs.summary[, <span class="st">`</span><span class="at">:=</span><span class="st">`</span>(<span class="at">network =</span> <span class="fu">factor</span>(network, <span class="fu">rev</span>(lev)), <span class="at">cohort =</span> <span class="fu">factor</span>(cohort, cohorts),</span>
+<span id="cb14-2"><a href="#cb14-2" tabindex="-1"></a>                     <span class="at">direction =</span> <span class="fu">factor</span>(direction, <span class="fu">c</span>(<span class="st">&quot;UP&quot;</span>, <span class="st">&quot;DN&quot;</span>), <span class="fu">c</span>(<span class="st">&quot;Up-regulated&quot;</span>, <span class="st">&quot;Down-regulated&quot;</span>)))]</span>
+<span id="cb14-3"><a href="#cb14-3" tabindex="-1"></a><span class="fu">ggplot</span>(lincs.summary, <span class="fu">aes</span>(network, pct.enriched)) <span class="sc">+</span> <span class="fu">geom_col</span>(<span class="at">width =</span> <span class="fl">0.7</span>, <span class="at">fill =</span> <span class="st">&quot;#4a7fb5&quot;</span>) <span class="sc">+</span> <span class="fu">coord_flip</span>() <span class="sc">+</span></span>
+<span id="cb14-4"><a href="#cb14-4" tabindex="-1"></a>  <span class="fu">facet_grid</span>(cohort <span class="sc">~</span> direction) <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">&quot;% of signatures enriched&quot;</span>) <span class="sc">+</span> <span class="fu">theme_classic</span>(<span class="at">base_size =</span> <span class="dv">10</span>)</span></code></pre></div>
+<div class="sourceCode" id="cb15"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" tabindex="-1"></a>expected <span class="ot">&lt;-</span> <span class="fu">fread</span>(<span class="fu">file.path</span>(expected.dir, <span class="st">&quot;lincs_summary.csv&quot;</span>))</span>
+<span id="cb15-2"><a href="#cb15-2" tabindex="-1"></a>m <span class="ot">&lt;-</span> <span class="fu">merge</span>(lincs.summary[, .(<span class="at">cohort =</span> <span class="fu">as.character</span>(cohort), <span class="at">network =</span> <span class="fu">as.character</span>(network),</span>
+<span id="cb15-3"><a href="#cb15-3" tabindex="-1"></a>                             <span class="at">DEG.ID =</span> <span class="fu">c</span>(<span class="st">&quot;Up-regulated&quot;</span> <span class="ot">=</span> <span class="st">&quot;UP&quot;</span>, <span class="st">&quot;Down-regulated&quot;</span> <span class="ot">=</span> <span class="st">&quot;DN&quot;</span>)[<span class="fu">as.character</span>(direction)], enriched)],</span>
+<span id="cb15-4"><a href="#cb15-4" tabindex="-1"></a>           expected, <span class="at">by =</span> <span class="fu">c</span>(<span class="st">&quot;cohort&quot;</span>, <span class="st">&quot;network&quot;</span>, <span class="st">&quot;DEG.ID&quot;</span>))</span>
+<span id="cb15-5"><a href="#cb15-5" tabindex="-1"></a><span class="fu">all</span>(m<span class="sc">$</span>enriched <span class="sc">==</span> m<span class="sc">$</span>n.sig)                                              <span class="co"># same counts as in the manuscript</span></span></code></pre></div>
+<table>
+<caption>LINCS enrichment in the manuscript (stored results; the
+signature file was not available when this vignette was
+built).</caption>
+<colgroup>
+<col width="20%" />
+<col width="29%" />
+<col width="11%" />
+<col width="12%" />
+<col width="10%" />
+<col width="14%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th align="left">cohort</th>
+<th align="left">network</th>
+<th align="left">direction</th>
+<th align="right">signatures</th>
+<th align="right">enriched</th>
+<th align="right">pct.enriched</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td align="left">Kunz et al. 2019</td>
+<td align="left">Bulk</td>
+<td align="left">UP</td>
+<td align="right">2871</td>
+<td align="right">94</td>
+<td align="right">3.3</td>
+</tr>
+<tr class="even">
+<td align="left">Kunz et al. 2019</td>
+<td align="left">Bulk</td>
+<td align="left">DN</td>
+<td align="right">2920</td>
+<td align="right">203</td>
+<td align="right">7.0</td>
+</tr>
+<tr class="odd">
+<td align="left">Kunz et al. 2019</td>
+<td align="left">Tumor specific</td>
+<td align="left">UP</td>
+<td align="right">2795</td>
+<td align="right">17</td>
+<td align="right">0.6</td>
+</tr>
+<tr class="even">
+<td align="left">Kunz et al. 2019</td>
+<td align="left">Tumor specific</td>
+<td align="left">DN</td>
+<td align="right">2841</td>
+<td align="right">45</td>
+<td align="right">1.6</td>
+</tr>
+<tr class="odd">
+<td align="left">Kunz et al. 2019</td>
+<td align="left">CID tumor (total)</td>
+<td align="left">UP</td>
+<td align="right">2118</td>
+<td align="right">129</td>
+<td align="right">6.1</td>
+</tr>
+<tr class="even">
+<td align="left">Kunz et al. 2019</td>
+<td align="left">CID tumor (total)</td>
+<td align="left">DN</td>
+<td align="right">2150</td>
+<td align="right">243</td>
+<td align="right">11.3</td>
+</tr>
+<tr class="odd">
+<td align="left">Kunz et al. 2019</td>
+<td align="left">CID tumor (co-regulation)</td>
+<td align="left">UP</td>
+<td align="right">2072</td>
+<td align="right">135</td>
+<td align="right">6.5</td>
+</tr>
+<tr class="even">
+<td align="left">Kunz et al. 2019</td>
+<td align="left">CID tumor (co-regulation)</td>
+<td align="left">DN</td>
+<td align="right">2102</td>
+<td align="right">235</td>
+<td align="right">11.2</td>
+</tr>
+<tr class="odd">
+<td align="left">Kunz et al. 2019</td>
+<td align="left">CID tumor-dominant edges</td>
+<td align="left">UP</td>
+<td align="right">1765</td>
+<td align="right">107</td>
+<td align="right">6.1</td>
+</tr>
+<tr class="even">
+<td align="left">Kunz et al. 2019</td>
+<td align="left">CID tumor-dominant edges</td>
+<td align="left">DN</td>
+<td align="right">1798</td>
+<td align="right">172</td>
+<td align="right">9.6</td>
+</tr>
+<tr class="odd">
+<td align="left">Badal et al. 2017</td>
+<td align="left">Bulk</td>
+<td align="left">UP</td>
+<td align="right">2866</td>
+<td align="right">0</td>
+<td align="right">0.0</td>
+</tr>
+<tr class="even">
+<td align="left">Badal et al. 2017</td>
+<td align="left">Bulk</td>
+<td align="left">DN</td>
+<td align="right">2914</td>
+<td align="right">0</td>
+<td align="right">0.0</td>
+</tr>
+<tr class="odd">
+<td align="left">Badal et al. 2017</td>
+<td align="left">Tumor specific</td>
+<td align="left">UP</td>
+<td align="right">2769</td>
+<td align="right">3</td>
+<td align="right">0.1</td>
+</tr>
+<tr class="even">
+<td align="left">Badal et al. 2017</td>
+<td align="left">Tumor specific</td>
+<td align="left">DN</td>
+<td align="right">2814</td>
+<td align="right">8</td>
+<td align="right">0.3</td>
+</tr>
+<tr class="odd">
+<td align="left">Badal et al. 2017</td>
+<td align="left">CID tumor (total)</td>
+<td align="left">UP</td>
+<td align="right">2133</td>
+<td align="right">32</td>
+<td align="right">1.5</td>
+</tr>
+<tr class="even">
+<td align="left">Badal et al. 2017</td>
+<td align="left">CID tumor (total)</td>
+<td align="left">DN</td>
+<td align="right">2164</td>
+<td align="right">70</td>
+<td align="right">3.2</td>
+</tr>
+<tr class="odd">
+<td align="left">Badal et al. 2017</td>
+<td align="left">CID tumor (co-regulation)</td>
+<td align="left">UP</td>
+<td align="right">1971</td>
+<td align="right">12</td>
+<td align="right">0.6</td>
+</tr>
+<tr class="even">
+<td align="left">Badal et al. 2017</td>
+<td align="left">CID tumor (co-regulation)</td>
+<td align="left">DN</td>
+<td align="right">2000</td>
+<td align="right">32</td>
+<td align="right">1.6</td>
+</tr>
+<tr class="odd">
+<td align="left">Badal et al. 2017</td>
+<td align="left">CID tumor-dominant edges</td>
+<td align="left">UP</td>
+<td align="right">1416</td>
+<td align="right">6</td>
+<td align="right">0.4</td>
+</tr>
+<tr class="even">
+<td align="left">Badal et al. 2017</td>
+<td align="left">CID tumor-dominant edges</td>
+<td align="left">DN</td>
+<td align="right">1433</td>
+<td align="right">24</td>
+<td align="right">1.7</td>
+</tr>
+<tr class="odd">
+<td align="left">TCGA</td>
+<td align="left">Bulk</td>
+<td align="left">UP</td>
+<td align="right">2874</td>
+<td align="right">223</td>
+<td align="right">7.8</td>
+</tr>
+<tr class="even">
+<td align="left">TCGA</td>
+<td align="left">Bulk</td>
+<td align="left">DN</td>
+<td align="right">2923</td>
+<td align="right">213</td>
+<td align="right">7.3</td>
+</tr>
+<tr class="odd">
+<td align="left">TCGA</td>
+<td align="left">Tumor specific</td>
+<td align="left">UP</td>
+<td align="right">2791</td>
+<td align="right">162</td>
+<td align="right">5.8</td>
+</tr>
+<tr class="even">
+<td align="left">TCGA</td>
+<td align="left">Tumor specific</td>
+<td align="left">DN</td>
+<td align="right">2837</td>
+<td align="right">159</td>
+<td align="right">5.6</td>
+</tr>
+<tr class="odd">
+<td align="left">TCGA</td>
+<td align="left">CID tumor (total)</td>
+<td align="left">UP</td>
+<td align="right">2144</td>
+<td align="right">263</td>
+<td align="right">12.3</td>
+</tr>
+<tr class="even">
+<td align="left">TCGA</td>
+<td align="left">CID tumor (total)</td>
+<td align="left">DN</td>
+<td align="right">2176</td>
+<td align="right">273</td>
+<td align="right">12.5</td>
+</tr>
+<tr class="odd">
+<td align="left">TCGA</td>
+<td align="left">CID tumor (co-regulation)</td>
+<td align="left">UP</td>
+<td align="right">2136</td>
+<td align="right">254</td>
+<td align="right">11.9</td>
+</tr>
+<tr class="even">
+<td align="left">TCGA</td>
+<td align="left">CID tumor (co-regulation)</td>
+<td align="left">DN</td>
+<td align="right">2167</td>
+<td align="right">265</td>
+<td align="right">12.2</td>
+</tr>
+<tr class="odd">
+<td align="left">TCGA</td>
+<td align="left">CID tumor-dominant edges</td>
+<td align="left">UP</td>
+<td align="right">1732</td>
+<td align="right">160</td>
+<td align="right">9.2</td>
+</tr>
+<tr class="even">
+<td align="left">TCGA</td>
+<td align="left">CID tumor-dominant edges</td>
+<td align="left">DN</td>
+<td align="right">1756</td>
+<td align="right">136</td>
+<td align="right">7.7</td>
+</tr>
+</tbody>
+</table>
+<p>The CID total and co-regulation networks of TCGA and Kunz et
+al. capture 1.5 to 2.0 times the percentage of knockdown signatures of
+the bulk network, with smaller neighborhoods. Few signatures are
+enriched in any network of Badal et al. The network built on
+tumor-specific expression captures fewer signatures than the bulk
+network in all three cohorts.</p>
+</div>
+<div id="notes" class="section level2">
+<h2>Notes</h2>
+<ul>
+<li><strong>Other cell types.</strong> Set <code>k</code> to another
+cell type to build its within-cell type network. Off-diagonal entries
+(<code>celltype.1 != celltype.2</code>) give cross-cell type edges.</li>
+<li><strong>Mixed block.</strong> The mixed block is left out of
+<code>edge_entries()</code> to save memory. Use
+<code>cid_pair_components()</code> for the full output of selected
+edges.</li>
+<li><strong>Memory.</strong> Entries for 50,000 edges and seven cell
+types take about 300 MB per cohort. With cell states
+(<code>resolution = &quot;cs&quot;</code>, 24 × 24 entries), restrict the cell
+type pairs computed.</li>
+</ul>
+</div>
+<div id="session-info" class="section level2">
+<h2>Session info</h2>
+<div class="sourceCode" id="cb16"><pre class="sourceCode r"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" tabindex="-1"></a><span class="fu">sessionInfo</span>()</span>
+<span id="cb16-2"><a href="#cb16-2" tabindex="-1"></a><span class="co">#&gt; R version 4.5.1 (2025-06-13)</span></span>
+<span id="cb16-3"><a href="#cb16-3" tabindex="-1"></a><span class="co">#&gt; Platform: aarch64-apple-darwin20</span></span>
+<span id="cb16-4"><a href="#cb16-4" tabindex="-1"></a><span class="co">#&gt; Running under: macOS 27.0.1</span></span>
+<span id="cb16-5"><a href="#cb16-5" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb16-6"><a href="#cb16-6" tabindex="-1"></a><span class="co">#&gt; Matrix products: default</span></span>
+<span id="cb16-7"><a href="#cb16-7" tabindex="-1"></a><span class="co">#&gt; BLAS:   /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/lib/libRblas.0.dylib </span></span>
+<span id="cb16-8"><a href="#cb16-8" tabindex="-1"></a><span class="co">#&gt; LAPACK: /Library/Frameworks/R.framework/Versions/4.5-arm64/Resources/lib/libRlapack.dylib;  LAPACK version 3.12.1</span></span>
+<span id="cb16-9"><a href="#cb16-9" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb16-10"><a href="#cb16-10" tabindex="-1"></a><span class="co">#&gt; locale:</span></span>
+<span id="cb16-11"><a href="#cb16-11" tabindex="-1"></a><span class="co">#&gt; [1] C/en_US.UTF-8/en_US.UTF-8/C/en_US.UTF-8/en_US.UTF-8</span></span>
+<span id="cb16-12"><a href="#cb16-12" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb16-13"><a href="#cb16-13" tabindex="-1"></a><span class="co">#&gt; time zone: America/New_York</span></span>
+<span id="cb16-14"><a href="#cb16-14" tabindex="-1"></a><span class="co">#&gt; tzcode source: internal</span></span>
+<span id="cb16-15"><a href="#cb16-15" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb16-16"><a href="#cb16-16" tabindex="-1"></a><span class="co">#&gt; attached base packages:</span></span>
+<span id="cb16-17"><a href="#cb16-17" tabindex="-1"></a><span class="co">#&gt; [1] stats     graphics  grDevices utils     datasets  methods   base     </span></span>
+<span id="cb16-18"><a href="#cb16-18" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb16-19"><a href="#cb16-19" tabindex="-1"></a><span class="co">#&gt; other attached packages:</span></span>
+<span id="cb16-20"><a href="#cb16-20" tabindex="-1"></a><span class="co">#&gt; [1] ggplot2_4.0.3 CID_0.2.0    </span></span>
+<span id="cb16-21"><a href="#cb16-21" tabindex="-1"></a><span class="co">#&gt; </span></span>
+<span id="cb16-22"><a href="#cb16-22" tabindex="-1"></a><span class="co">#&gt; loaded via a namespace (and not attached):</span></span>
+<span id="cb16-23"><a href="#cb16-23" tabindex="-1"></a><span class="co">#&gt;  [1] vctrs_0.7.3        cli_3.6.6          knitr_1.52         rlang_1.3.0        xfun_0.61         </span></span>
+<span id="cb16-24"><a href="#cb16-24" tabindex="-1"></a><span class="co">#&gt;  [6] ggrepel_0.9.8      otel_0.2.0         generics_0.1.4     S7_0.2.2           jsonlite_2.0.0    </span></span>
+<span id="cb16-25"><a href="#cb16-25" tabindex="-1"></a><span class="co">#&gt; [11] labeling_0.4.3     glue_1.8.1         htmltools_0.5.9    sass_0.4.10        scales_1.4.0      </span></span>
+<span id="cb16-26"><a href="#cb16-26" tabindex="-1"></a><span class="co">#&gt; [16] rmarkdown_2.32     grid_4.5.1         tibble_3.3.1       evaluate_1.0.5     jquerylib_0.1.4   </span></span>
+<span id="cb16-27"><a href="#cb16-27" tabindex="-1"></a><span class="co">#&gt; [21] fastmap_1.2.0      yaml_2.3.12        lifecycle_1.0.5    compiler_4.5.1     dplyr_1.2.1       </span></span>
+<span id="cb16-28"><a href="#cb16-28" tabindex="-1"></a><span class="co">#&gt; [26] RColorBrewer_1.1-3 Rcpp_1.1.2         pkgconfig_2.0.3    rstudioapi_0.19.0  farver_2.1.2      </span></span>
+<span id="cb16-29"><a href="#cb16-29" tabindex="-1"></a><span class="co">#&gt; [31] digest_0.6.39      R6_2.6.1           tidyselect_1.2.1   pillar_1.11.1      magrittr_2.0.5    </span></span>
+<span id="cb16-30"><a href="#cb16-30" tabindex="-1"></a><span class="co">#&gt; [36] bslib_0.12.0       withr_3.0.3        tools_4.5.1        gtable_0.3.6       cachem_1.1.0</span></span></code></pre></div>
+</div>
+<div id="references" class="section level2">
+<h2>References</h2>
+<ul>
+<li>Song W-M. Cell type Interaction Decomposition resolves bulk gene
+co-expression into cell type abundance and co-regulation.
+Submitted.</li>
+<li>Biermann J, et al. (2022) Dissecting the treatment-naive ecosystem
+of human melanoma brain metastasis. <em>Cell</em> 185:2591–2608.</li>
+<li>Hu M, Chikina M (2024) InstaPrism: an R package for fast
+implementation of BayesPrism. <em>Bioinformatics</em> 40:btae440.</li>
+<li>Song W-M, Zhang B (2015) Multiscale embedded gene co-expression
+network analysis. <em>PLoS Comput Biol</em> 11:e1004574.</li>
+<li>Kunz M, et al. (2018) RNA-seq analysis identifies different
+transcriptomic types and developmental trajectories of primary
+melanomas. <em>Oncogene</em> 37:6136–6151.</li>
+<li>Badal B, et al. (2017) Transcriptional dissection of melanoma
+identifies a high-risk subtype underlying TP53 family genes and
+epigenome deregulation. <em>JCI Insight</em> 2:e92102.</li>
+<li>Tsherniak A, et al. (2017) Defining a cancer dependency map.
+<em>Cell</em> 170:564–576.</li>
+<li>Subramanian A, et al. (2017) A next generation connectivity map:
+L1000 platform and the first 1,000,000 profiles. <em>Cell</em>
+171:1437–1452.</li>
+</ul>
+</div>
+
+
+
+<!-- code folding -->
+
+
+<!-- dynamically load mathjax for compatibility with self-contained -->
+<script>
+  (function () {
+    var script = document.createElement("script");
+    script.type = "text/javascript";
+    script.src  = "https://mathjax.rstudio.com/latest/MathJax.js?config=TeX-AMS-MML_HTMLorMML";
+    document.getElementsByTagName("head")[0].appendChild(script);
+  })();
+</script>
+
+</body>
+</html>

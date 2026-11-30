@@ -14,7 +14,7 @@ cid_pair_components(
   W,
   method = c("lmdi2", "pearson"),
   lib.size = NULL,
-  target = c("expr", "mixed", "abund", "mixed.recv", "mixed.send"),
+  target = c("expr", "mixed", "abund", "mixed.recv", "mixed.send", "total"),
   ns.min = 5,
   nperm = NULL,
   seed = 1234,
@@ -38,7 +38,12 @@ or \code{"pearson"} (composition-marginalized Pearson residuals; one block).}
 
 \item{target}{block whose p-values fill \code{p.value} / \code{adj.p.value} (for
 compatibility with \code{\link[=cid_lr_workflow]{cid_lr_workflow()}}): \code{"expr"} (default), \code{"mixed"},
-\code{"abund"}, \code{"mixed.recv"} or \code{"mixed.send"}.}
+\code{"abund"}, \code{"mixed.recv"}, \code{"mixed.send"} or \code{"total"}. \code{"total"} tests the
+whole CID entry, \code{A + E + M} (the size part, if separate, is excluded), by
+the studentized covariance of the summed abundance and per-cell parts; its
+effect size is \code{cor.total = cor.abund + cor.expr + cor.mixed}. Like the
+abundance block, the total is not calibrated against background gene
+pairs, which co-vary through shared composition.}
 
 \item{ns.min}{minimum number of usable samples.}
 
